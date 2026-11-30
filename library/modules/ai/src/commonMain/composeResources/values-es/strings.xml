@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AI chat -->
+    <string name="title_ai_assistant">Asistente de IA</string>
+    <string name="ai_chat_intro">Haz una pregunta y recibe una respuesta del proveedor de IA configurado.</string>
+    <string name="ai_chat_prompt">Haz una pregunta...</string>
+    <string name="ai_chat_send">Enviar</string>
+    <string name="ai_chat_sending">Pensando...</string>
+    <string name="ai_chat_download_model">Descargar modelo de IA</string>
+    <string name="ai_chat_downloading">El modelo de IA se está descargando...</string>
+    <string name="ai_chat_downloaded_bytes">Descargado: %1$s</string>
+    <string name="ai_chat_you">Tú</string>
+    <string name="ai_chat_assistant">Asistente</string>
+    <string name="ai_chat_unsupported">La IA no es compatible con este dispositivo.</string>
+    <string name="ai_chat_model_not_ready">El modelo de IA aún no está listo.</string>
+    <string name="ai_chat_error">La solicitud de IA ha fallado: %1$s</string>
+    <string name="ai_chat_show_details">Mostrar detalles</string>
+    <string name="ai_chat_hide_details">Ocultar detalles</string>
+    <string name="ai_chat_history">Historial de chats</string>
+    <string name="ai_chat_new_chat">Nuevo chat</string>
+    <string name="ai_chat_show_archived">Mostrar archivados</string>
+    <string name="ai_chat_hide_archived">Ocultar archivados</string>
+    <string name="ai_chat_archived">Archivado</string>
+    <string name="ai_chat_archive">Archivar</string>
+    <string name="ai_chat_restore">Restaurar</string>
+    <string name="ai_chat_delete">Eliminar</string>
+    <string name="ai_chat_clear_history">Eliminar todo el historial de chats</string>
+    <string name="ai_chat_no_history">Aún no hay historial de chats.</string>
+    <string name="ai_chat_voice_input">Dictar mensaje</string>
+    <string name="ai_chat_voice_prompt">Di tu mensaje.</string>
+    <string name="ai_chat_voice_unavailable">La entrada de voz no está disponible en este dispositivo.</string>
+</resources>

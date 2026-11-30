@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AI chat -->
+    <string name="title_ai_assistant">Assistant IA</string>
+    <string name="ai_chat_intro">Posez une question et obtenez une réponse du fournisseur d’IA configuré.</string>
+    <string name="ai_chat_prompt">Posez une question...</string>
+    <string name="ai_chat_send">Envoyer</string>
+    <string name="ai_chat_sending">Réflexion...</string>
+    <string name="ai_chat_download_model">Télécharger le modèle d’IA</string>
+    <string name="ai_chat_downloading">Le modèle d’IA est en cours de téléchargement...</string>
+    <string name="ai_chat_downloaded_bytes">Téléchargé : %1$s</string>
+    <string name="ai_chat_you">Vous</string>
+    <string name="ai_chat_assistant">Assistant</string>
+    <string name="ai_chat_unsupported">L’IA n’est pas prise en charge sur cet appareil.</string>
+    <string name="ai_chat_model_not_ready">Le modèle d’IA n’est pas encore prêt.</string>
+    <string name="ai_chat_error">La demande à l’IA a échoué : %1$s</string>
+    <string name="ai_chat_show_details">Afficher les détails</string>
+    <string name="ai_chat_hide_details">Masquer les détails</string>
+    <string name="ai_chat_history">Historique des discussions</string>
+    <string name="ai_chat_new_chat">Nouvelle discussion</string>
+    <string name="ai_chat_show_archived">Afficher les archives</string>
+    <string name="ai_chat_hide_archived">Masquer les archives</string>
+    <string name="ai_chat_archived">Archivée</string>
+    <string name="ai_chat_archive">Archiver</string>
+    <string name="ai_chat_restore">Restaurer</string>
+    <string name="ai_chat_delete">Supprimer</string>
+    <string name="ai_chat_clear_history">Supprimer tout l’historique des discussions</string>
+    <string name="ai_chat_no_history">Aucun historique de discussion pour le moment.</string>
+    <string name="ai_chat_voice_input">Dicter le message</string>
+    <string name="ai_chat_voice_prompt">Dictez votre message.</string>
+    <string name="ai_chat_voice_unavailable">La saisie vocale n’est pas disponible sur cet appareil.</string>
+</resources>

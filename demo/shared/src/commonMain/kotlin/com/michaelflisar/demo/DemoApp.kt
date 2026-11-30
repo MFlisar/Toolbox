@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,16 +31,21 @@ import com.michaelflisar.composestyled.ui.components.StyledButton
 import com.michaelflisar.composestyled.ui.components.StyledIcon
 import com.michaelflisar.composestyled.ui.components.StyledIconPlainButton
 import com.michaelflisar.composestyled.ui.components.StyledNavigationItem
+import com.michaelflisar.composestyled.ui.components.StyledSmallFloatingActionButton
 import com.michaelflisar.composestyled.ui.components.StyledSurface
 import com.michaelflisar.composestyled.ui.icons.StyledIcons
 import com.michaelflisar.composestyled.ui.primitives.StyledExpandIcon
 import com.michaelflisar.composestyled.ui.primitives.StyledText
+import com.michaelflisar.composestyled.ui.state.rememberDialogState
+import com.michaelflisar.demo.ai.DemoAIActions
+import com.michaelflisar.demo.ai.DemoAIChatHistoryStore
 import com.michaelflisar.demo.pages.Demo1
 import com.michaelflisar.demo.pages.Demo2
 import com.michaelflisar.demo.pages.Demo3
 import com.michaelflisar.demo.pages.Demo4
 import com.michaelflisar.demo.pages.DemoDesktopMenuBar
 import com.michaelflisar.demo.pages.NavigationSavedStateConfiguration
+import com.michaelflisar.toolbox.ai.chat.AIChatDialog
 import com.michaelflisar.toolbox.app.AppSetup
 import com.michaelflisar.toolbox.app.MainAppScaffold
 import com.michaelflisar.toolbox.app.MainAppScaffoldDefaults
@@ -89,9 +95,40 @@ fun DemoApp(
 ) {
     Shared.Init()
     MainAppTheme {
-        //DemoAppSimple(desktopMenuBar, forwardHistoryEnabled, banner)
-        DemoAppAdvanced(desktopMenuBar, forwardHistoryEnabled, banner)
+        DemoAppWithAI(desktopMenuBar, forwardHistoryEnabled, banner)
     }
+}
+
+@Composable
+private fun DemoAppWithAI(
+    desktopMenuBar: Boolean,
+    forwardHistoryEnabled: Boolean,
+    banner: @Composable () -> Unit,
+) {
+    val dialogState = rememberDialogState()
+    val historyStore = remember { DemoAIChatHistoryStore() }
+
+    DemoAppAdvanced(
+        desktopMenuBar = desktopMenuBar,
+        forwardHistoryEnabled = forwardHistoryEnabled,
+        banner = banner,
+        floatingActionButton = {
+            StyledSmallFloatingActionButton(
+                onClick = dialogState::show,
+            ) {
+                StyledIcon(
+                    icon = Icons.Default.Bolt.toIconComposable(),
+                    contentDescription = "Open AI chat",
+                )
+            }
+        },
+    )
+
+    AIChatDialog(
+        state = dialogState,
+        actions = DemoAIActions,
+        historyStore = historyStore,
+    )
 }
 
 @Composable
@@ -166,6 +203,7 @@ private fun DemoAppAdvanced(
     desktopMenuBar: Boolean = false,
     forwardHistoryEnabled: Boolean = false,
     banner: @Composable () -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
 ) {
     val navigationItems = Setup.MainNavigationItems
     val sideNavigationTitle: @Composable () -> Unit = {
@@ -190,6 +228,7 @@ private fun DemoAppAdvanced(
             settings = { paddingValues ->
                 MainAppSettings(paddingValues)
             },
+            floatingActionButton = floatingActionButton,
             bottomNavColor = bottomNavColor,
             showTopAppBarWithoutToolbar = true,
             topAppBar = { toolbarConfig ->

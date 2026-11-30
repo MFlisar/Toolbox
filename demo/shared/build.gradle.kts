@@ -128,6 +128,7 @@ kotlin {
 
             // kotlinx
             implementation(libs.jetbrains.kotlinx.serialization.core)
+            implementation(libs.jetbrains.kotlinx.coroutines.core)
 
             // compose
             api(libs.jetbrains.compose.components.resources)
@@ -140,6 +141,7 @@ kotlin {
             api(project(":toolbox:app"))
             api(project(":toolbox:modules:form"))
             api(project(":toolbox:modules:tasks"))
+            api(project(":toolbox:modules:ai"))
 
             // File and folder pickers
             implementation(deps.filekit.dialogs.compose)

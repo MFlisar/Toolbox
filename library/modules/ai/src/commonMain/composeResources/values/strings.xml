@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AI chat -->
+    <string name="title_ai_assistant">AI Assistant</string>
+    <string name="ai_chat_intro">Ask a question and get a response from your configured AI backend.</string>
+    <string name="ai_chat_prompt">Ask a question...</string>
+    <string name="ai_chat_send">Send</string>
+    <string name="ai_chat_sending">Thinking...</string>
+    <string name="ai_chat_download_model">Download AI model</string>
+    <string name="ai_chat_downloading">The AI model is downloading...</string>
+    <string name="ai_chat_downloaded_bytes">Downloaded %1$s</string>
+    <string name="ai_chat_you">You</string>
+    <string name="ai_chat_assistant">Assistant</string>
+    <string name="ai_chat_unsupported">AI is not supported on this device.</string>
+    <string name="ai_chat_model_not_ready">The AI model is not ready yet.</string>
+    <string name="ai_chat_error">The AI request failed: %1$s</string>
+    <string name="ai_chat_show_details">Show details</string>
+    <string name="ai_chat_hide_details">Hide details</string>
+    <string name="ai_chat_history">Chat history</string>
+    <string name="ai_chat_new_chat">New chat</string>
+    <string name="ai_chat_all_chats">All chats</string>
+    <string name="ai_chat_active_chats">Active chats</string>
+    <string name="ai_chat_archived_chats">Archived chats</string>
+    <string name="ai_chat_history_filter">Filter chats</string>
+    <string name="ai_chat_show_history">Show chat history</string>
+    <string name="ai_chat_hide_history">Hide chat history</string>
+    <string name="ai_chat_show_archived">Show archived</string>
+    <string name="ai_chat_hide_archived">Hide archived</string>
+    <string name="ai_chat_archived">Archived</string>
+    <string name="ai_chat_archive">Archive</string>
+    <string name="ai_chat_restore">Restore</string>
+    <string name="ai_chat_delete">Delete</string>
+    <string name="ai_chat_clear_history">Delete all chat history</string>
+    <string name="ai_chat_no_history">No chat history yet.</string>
+    <string name="ai_chat_no_active_chats">No active chats.</string>
+    <string name="ai_chat_no_archived_chats">No archived chats.</string>
+    <string name="ai_chat_more_options">Chat options</string>
+    <string name="ai_chat_rename">Rename chat</string>
+    <string name="ai_chat_rename_prompt">Chat name</string>
+    <string name="ai_chat_rename_save">Save</string>
+    <string name="ai_chat_delete_confirmation">Delete &quot;%1$s&quot; permanently?</string>
+    <string name="ai_chat_delete_permanently">Delete permanently</string>
+    <string name="ai_chat_cancel">Cancel</string>
+    <string name="ai_chat_archive_feedback">Chat archived.</string>
+    <string name="ai_chat_restore_feedback">Chat restored.</string>
+    <string name="ai_chat_undo">Undo</string>
+    <string name="ai_chat_settings">AI settings</string>
+    <string name="ai_chat_settings_open">Settings</string>
+    <string name="ai_chat_backend_status">Backend status</string>
+    <string name="ai_chat_backend_checking">Checking backend availability...</string>
+    <string name="ai_chat_backend_available">The AI backend is ready.</string>
+    <string name="ai_chat_voice_input">Speak your message</string>
+    <string name="ai_chat_voice_prompt">Speak your message</string>
+    <string name="ai_chat_voice_unavailable">Speech input is not available on this device.</string>
+</resources>

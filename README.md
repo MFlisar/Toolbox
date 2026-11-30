@@ -40,6 +40,7 @@
 | excel | excel functions |
 | coil | a coil module |
 | tasks | a tasks module including a task viewer |
+| ai | reusable AI chat UI and action framework |
 
 # :arrow_right: Versions
 
@@ -93,6 +94,7 @@ toolbox-diff = { module = "io.github.mflisar.toolbox:diff", version.ref = "toolb
 toolbox-excel = { module = "io.github.mflisar.toolbox:excel", version.ref = "toolbox" }
 toolbox-coil = { module = "io.github.mflisar.toolbox:coil", version.ref = "toolbox" }
 toolbox-tasks = { module = "io.github.mflisar.toolbox:tasks", version.ref = "toolbox" }
+toolbox-ai = { module = "io.github.mflisar.toolbox:ai", version.ref = "toolbox" }
 ```
 
 And then use the definitions in your projects **build.gradle.kts** file like following:
@@ -113,6 +115,7 @@ implementation(libs.toolbox.diff)
 implementation(libs.toolbox.excel)
 implementation(libs.toolbox.coil)
 implementation(libs.toolbox.tasks)
+implementation(libs.toolbox.ai)
 ```
 
 </details>

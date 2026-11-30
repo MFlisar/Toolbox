@@ -111,6 +111,9 @@ modules:
     - artifact-id: tasks
       description: a tasks module including a task viewer
       path: library/modules/tasks
+    - artifact-id: ai
+      description: AI chat UI and action framework
+      path: library/modules/ai
   # XCFrameworks [name, path, targets (ios, macos)]
   xcframeworks: []
 
