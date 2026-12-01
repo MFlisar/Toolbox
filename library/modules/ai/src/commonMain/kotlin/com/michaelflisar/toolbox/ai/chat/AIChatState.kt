@@ -14,6 +14,8 @@ class AIChatState internal constructor(
     internal val settingsDialogState: VisibilityDialogState,
 ) {
     internal var backendStatus by mutableStateOf<AIBackendStatus?>(null)
+    internal var isHistoryVisible by mutableStateOf(false)
+    internal var isHistoryNavigationEnabled by mutableStateOf(true)
 }
 
 @Composable

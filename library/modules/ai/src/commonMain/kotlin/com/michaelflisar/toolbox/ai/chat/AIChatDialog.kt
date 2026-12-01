@@ -76,7 +76,8 @@ fun AIChatDialog(
         title = {
             AIChatToolbar(
                 title = title,
-                state = chatState
+                state = chatState,
+                showHistory = config.allowChatHistory && historyStore != null,
             )
         },
     ) { paddingValues: PaddingValues ->

@@ -13,19 +13,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -83,9 +82,7 @@ import com.michaelflisar.toolbox.ai.resources.ai_chat_downloaded_bytes
 import com.michaelflisar.toolbox.ai.resources.ai_chat_download_model
 import com.michaelflisar.toolbox.ai.resources.ai_chat_downloading
 import com.michaelflisar.toolbox.ai.resources.ai_chat_error
-import com.michaelflisar.toolbox.ai.resources.ai_chat_hide_history
 import com.michaelflisar.toolbox.ai.resources.ai_chat_hide_details
-import com.michaelflisar.toolbox.ai.resources.ai_chat_history
 import com.michaelflisar.toolbox.ai.resources.ai_chat_model_not_ready
 import com.michaelflisar.toolbox.ai.resources.ai_chat_new_chat
 import com.michaelflisar.toolbox.ai.resources.ai_chat_no_active_chats
@@ -95,7 +92,6 @@ import com.michaelflisar.toolbox.ai.resources.ai_chat_rename_prompt
 import com.michaelflisar.toolbox.ai.resources.ai_chat_rename_save
 import com.michaelflisar.toolbox.ai.resources.ai_chat_settings
 import com.michaelflisar.toolbox.ai.resources.ai_chat_settings_open
-import com.michaelflisar.toolbox.ai.resources.ai_chat_show_history
 import com.michaelflisar.toolbox.ai.resources.ai_chat_show_archived
 import com.michaelflisar.toolbox.ai.resources.ai_chat_restore_feedback
 import com.michaelflisar.toolbox.ai.resources.ai_chat_undo
@@ -163,7 +159,7 @@ fun AIChatScreen(
     var isSending by remember { mutableStateOf(false) }
     var isDownloading by remember { mutableStateOf(false) }
     var isStartingNewChat by remember { mutableStateOf(false) }
-    var isHistoryVisible by remember { mutableStateOf(false) }
+    var isHistoryVisible by state::isHistoryVisible
     var includeArchivedChats by remember { mutableStateOf(false) }
     var historySessions by remember { mutableStateOf(emptyList<AIChatSession>()) }
     var currentSessionId by remember { mutableStateOf<String?>(null) }
@@ -396,6 +392,9 @@ fun AIChatScreen(
         backendStatus?.isAvailable == true && !isSending && !isDownloading && !isStartingNewChat
     val showChatManagement =
         config.allowNewChat || effectiveHistoryStore != null
+    SideEffect {
+        state.isHistoryNavigationEnabled = !isSending && !isStartingNewChat
+    }
     BackHandler(enabled = isHistoryVisible) {
         isHistoryVisible = false
     }
@@ -434,23 +433,6 @@ fun AIChatScreen(
     ) {
         if (showChatManagement) {
             if (isHistoryVisible && effectiveHistoryStore != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(StyledTheme.spacing.small),
-                ) {
-                    StyledIconButton(
-                        onClick = { isHistoryVisible = false },
-                        enabled = !isSending && !isStartingNewChat,
-                        icon = Icons.AutoMirrored.Filled.ArrowBack.toIconComposable(),
-                        contentDescription = stringResource(Res.string.ai_chat_hide_history),
-                    )
-                    StyledText(
-                        text = stringResource(Res.string.ai_chat_history),
-                        modifier = Modifier.weight(1f),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
                 StyledSwitch(
                     checked = includeArchivedChats,
                     onCheckedChange = { includeArchivedChats = it },
@@ -459,30 +441,14 @@ fun AIChatScreen(
                         StyledText(stringResource(Res.string.ai_chat_show_archived))
                     },
                 )
-            } else {
-                Row(
+            } else if (config.allowNewChat) {
+                StyledTextButton(
+                    onClick = ::startNewChat,
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(StyledTheme.spacing.small),
+                    enabled = !isSending && !isStartingNewChat,
+                    leadingIcon = Icons.Default.Add.toIconComposable(),
                 ) {
-                    if (config.allowNewChat) {
-                        StyledTextButton(
-                            onClick = ::startNewChat,
-                            modifier = Modifier.weight(1f),
-                            enabled = !isSending && !isStartingNewChat,
-                            leadingIcon = Icons.Default.Add.toIconComposable(),
-                        ) {
-                            StyledText(stringResource(Res.string.ai_chat_new_chat))
-                        }
-                    }
-                    if (effectiveHistoryStore != null) {
-                        StyledIconButton(
-                            onClick = { isHistoryVisible = true },
-                            enabled = !isSending && !isStartingNewChat,
-                            icon = Icons.Default.History.toIconComposable(),
-                            contentDescription = stringResource(Res.string.ai_chat_show_history),
-                        )
-                    }
+                    StyledText(stringResource(Res.string.ai_chat_new_chat))
                 }
             }
         }
