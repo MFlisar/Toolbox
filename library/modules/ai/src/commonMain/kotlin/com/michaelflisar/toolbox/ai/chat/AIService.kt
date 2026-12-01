@@ -5,7 +5,7 @@ import com.michaelflisar.toolbox.ai.actions.AIActionRegistry
 class AIService(
     private val backend: AIChatBackend,
     private val actions: AIActionRegistry,
-    private val config: AIChatConfig = AIChatConfig(),
+    private val config: AIChatConfig = AIChatDialogDefaults.aiConfig(),
 ) {
     suspend fun reply(messages: List<AIChatMessage>): String {
         val conversation = messages.toMutableList()

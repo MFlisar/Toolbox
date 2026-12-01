@@ -4,21 +4,14 @@ import androidx.compose.runtime.Immutable
 
 /** Shared assistant behavior and action-call limits for one chat instance. */
 @Immutable
-data class AIChatConfig(
+@ConsistentCopyVisibility
+data class AIChatConfig internal constructor(
     /** Instructions supplied to the backend for each response. */
-    val systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
+    val systemPrompt: String,
     /** Maximum action calls the service executes while producing one reply. */
-    val maxActionCalls: Int = DEFAULT_MAX_ACTION_CALLS,
+    val maxActionCalls: Int,
 ) {
     init {
         require(maxActionCalls > 0) { "The action call limit must be greater than zero." }
-    }
-
-    companion object {
-        const val DEFAULT_SYSTEM_PROMPT =
-            "You are a helpful assistant. Answer in the language used by the user. " +
-                "Use only information from the conversation and action results; clearly say " +
-                "when you do not know."
-        const val DEFAULT_MAX_ACTION_CALLS = 4
     }
 }

@@ -101,6 +101,7 @@ kotlin {
             api(libs.jetbrains.compose.foundation)
             api(libs.jetbrains.compose.runtime)
             api(libs.jetbrains.compose.components.resources)
+            implementation(libs.jetbrains.compose.ui.backhandler)
             api(libs.jetbrains.kotlinx.coroutines.core)
             api(libs.jetbrains.kotlinx.serialization.core)
             api(libs.jetbrains.kotlinx.serialization.json)

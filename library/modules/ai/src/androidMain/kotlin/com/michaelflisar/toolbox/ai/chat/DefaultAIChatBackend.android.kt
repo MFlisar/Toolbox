@@ -8,6 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -95,20 +96,22 @@ private class GeminiNanoAIChatBackend : AIChatBackend {
         check(response.isNotEmpty()) {
             "The on-device AI returned an empty response."
         }
-        if (!response.startsWith("{")) {
-            return AIBackendResponse.Message(content = response)
+        if (response.startsWith("{")) {
+            val responseObject = try {
+                json.parseToJsonElement(response) as? JsonObject
+            } catch (_: SerializationException) {
+                null
+            }
+            if (responseObject != null) {
+                val actionName = responseObject["action"]?.jsonPrimitive?.contentOrNull
+                if (actionName != null) {
+                    val arguments = responseObject["arguments"] as? JsonObject
+                        ?: error("The AI action call did not include a JSON arguments object.")
+                    return AIBackendResponse.CallAction(actionName, arguments)
+                }
+            }
         }
-        val responseObject = json.parseToJsonElement(response) as? JsonObject
-            ?: return AIBackendResponse.Message(content = response)
-        val actionName = responseObject["action"]?.jsonPrimitive?.contentOrNull
-        if (actionName != null) {
-            val arguments = responseObject["arguments"] as? JsonObject
-                ?: error("The AI action call did not include a JSON arguments object.")
-            return AIBackendResponse.CallAction(actionName, arguments)
-        }
-        val message = responseObject["message"]?.jsonPrimitive?.contentOrNull
-            ?: error("The on-device AI response did not contain a message or action.")
-        return AIBackendResponse.Message(content = message)
+        return AIBackendResponse.Message(content = response)
     }
 
     private fun buildPrompt(
@@ -123,11 +126,13 @@ private class GeminiNanoAIChatBackend : AIChatBackend {
                 appendLine("- ${action.name}: ${action.description}; schema=${action.inputSchema}")
             }
             appendLine(
-                "Respond only as a JSON object. For an action call use " +
-                    """{"action":"<name>","arguments":{...}}. For a final answer use """ +
-                    """{"message":"<answer>"}. Never invent action results. When an action """ +
-                    "result is present, answer naturally using its relevant values. Do not copy " +
-                    "the raw JSON into the message unless the user explicitly asks for it."
+                "When calling an action, respond only with a JSON object in this format: " +
+                    """{"action":"<name>","arguments":{...}}. For a final answer, follow """ +
+                    "the user's requested response format; this JSON format is only for " +
+                    "action calls. Never invent action results. " +
+                    "When an action result is present, answer naturally using its relevant " +
+                    "values. Do not copy the raw JSON into the message unless the user " +
+                    "explicitly asks for it."
             )
         }
         appendLine("Conversation:")

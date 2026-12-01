@@ -14,21 +14,55 @@ import com.michaelflisar.toolbox.ai.resources.Res
 import com.michaelflisar.toolbox.ai.resources.title_ai_assistant
 import org.jetbrains.compose.resources.stringResource
 
-@Composable
-fun AIChatDialog(
-    state: DialogState,
-    actions: List<AIAction<*, *>>,
-    title: String = stringResource(Res.string.title_ai_assistant),
-    backend: AIChatBackend? = null,
-    historyStore: AIChatHistoryStore? = null,
-    config: ChatScreenConfig = ChatScreenConfig(),
-    aiConfig: AIChatConfig = AIChatConfig(),
-    style: StyledDialog.Style = StyledDialog.Style.BottomSheet(
+object AIChatDialogDefaults {
+
+    const val DEFAULT_SYSTEM_PROMPT =
+        "You are a helpful assistant. Answer in the language used by the user. " +
+            "Use only information from the conversation and action results; clearly say " +
+            "when you do not know."
+    const val DEFAULT_MAX_ACTION_CALLS = 4
+
+    fun screenConfig(
+        allowChatHistory: Boolean = true,
+        allowNewChat: Boolean = true,
+        allowArchiveChats: Boolean = true,
+        allowDeleteChats: Boolean = true,
+    ): ChatScreenConfig = ChatScreenConfig(
+        allowChatHistory = allowChatHistory,
+        allowNewChat = allowNewChat,
+        allowArchiveChats = allowArchiveChats,
+        allowDeleteChats = allowDeleteChats,
+    )
+
+    fun aiConfig(
+        systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
+        maxActionCalls: Int = DEFAULT_MAX_ACTION_CALLS,
+    ): AIChatConfig = AIChatConfig(
+        systemPrompt = systemPrompt,
+        maxActionCalls = maxActionCalls,
+    )
+
+    @Composable
+    fun title(): String = stringResource(Res.string.title_ai_assistant)
+
+    fun style(): StyledDialog.Style = StyledDialog.Style.BottomSheet(
         options = SheetOptions(
             initiallyExpanded = true,
             peekHeightFraction = 1f,
         ),
-    ),
+    )
+}
+
+@Composable
+fun AIChatDialog(
+    state: DialogState,
+    actions: List<AIAction<*, *>>,
+    title: String = AIChatDialogDefaults.title(),
+    backend: AIChatBackend? = null,
+    historyStore: AIChatHistoryStore? = null,
+    config: ChatScreenConfig = AIChatDialogDefaults.screenConfig(),
+    aiConfig: AIChatConfig = AIChatDialogDefaults.aiConfig(),
+    style: StyledDialog.Style = AIChatDialogDefaults.style(),
 ) {
     val resolvedBackend = remember(backend) { backend ?: AIPlatform.createDefaultAIChatBackend() }
     val chatState = rememberAIChatState()

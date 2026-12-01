@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
@@ -21,7 +22,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -33,7 +33,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -53,9 +55,9 @@ import com.michaelflisar.composestyled.ui.components.StyledInput
 import com.michaelflisar.composestyled.ui.components.StyledListItem
 import com.michaelflisar.composestyled.ui.components.StyledLinearProgressIndicator
 import com.michaelflisar.composestyled.ui.components.StyledOutlinedButton
-import com.michaelflisar.composestyled.ui.components.StyledOutlinedPopupDropdown
 import com.michaelflisar.composestyled.ui.components.StyledPopupIconButtonMenu
 import com.michaelflisar.composestyled.ui.components.StyledSurface
+import com.michaelflisar.composestyled.ui.components.StyledSwitch
 import com.michaelflisar.composestyled.ui.components.StyledTextButton
 import com.michaelflisar.composestyled.ui.layout.StyledDialog
 import com.michaelflisar.composestyled.ui.layout.StyledLazyColumn
@@ -70,9 +72,8 @@ import com.michaelflisar.toolbox.ai.history.AIChatSession
 import com.michaelflisar.toolbox.ai.resources.Res
 import com.michaelflisar.toolbox.ai.resources.ai_chat_assistant
 import com.michaelflisar.toolbox.ai.resources.ai_chat_archive
-import com.michaelflisar.toolbox.ai.resources.ai_chat_all_chats
 import com.michaelflisar.toolbox.ai.resources.ai_chat_archive_feedback
-import com.michaelflisar.toolbox.ai.resources.ai_chat_active_chats
+import com.michaelflisar.toolbox.ai.resources.ai_chat_archived
 import com.michaelflisar.toolbox.ai.resources.ai_chat_backend_available
 import com.michaelflisar.toolbox.ai.resources.ai_chat_backend_checking
 import com.michaelflisar.toolbox.ai.resources.ai_chat_backend_status
@@ -85,11 +86,9 @@ import com.michaelflisar.toolbox.ai.resources.ai_chat_error
 import com.michaelflisar.toolbox.ai.resources.ai_chat_hide_history
 import com.michaelflisar.toolbox.ai.resources.ai_chat_hide_details
 import com.michaelflisar.toolbox.ai.resources.ai_chat_history
-import com.michaelflisar.toolbox.ai.resources.ai_chat_history_filter
 import com.michaelflisar.toolbox.ai.resources.ai_chat_model_not_ready
 import com.michaelflisar.toolbox.ai.resources.ai_chat_new_chat
 import com.michaelflisar.toolbox.ai.resources.ai_chat_no_active_chats
-import com.michaelflisar.toolbox.ai.resources.ai_chat_no_archived_chats
 import com.michaelflisar.toolbox.ai.resources.ai_chat_no_history
 import com.michaelflisar.toolbox.ai.resources.ai_chat_rename
 import com.michaelflisar.toolbox.ai.resources.ai_chat_rename_prompt
@@ -97,7 +96,7 @@ import com.michaelflisar.toolbox.ai.resources.ai_chat_rename_save
 import com.michaelflisar.toolbox.ai.resources.ai_chat_settings
 import com.michaelflisar.toolbox.ai.resources.ai_chat_settings_open
 import com.michaelflisar.toolbox.ai.resources.ai_chat_show_history
-import com.michaelflisar.toolbox.ai.resources.ai_chat_archived_chats
+import com.michaelflisar.toolbox.ai.resources.ai_chat_show_archived
 import com.michaelflisar.toolbox.ai.resources.ai_chat_restore_feedback
 import com.michaelflisar.toolbox.ai.resources.ai_chat_undo
 import com.michaelflisar.toolbox.ai.resources.ai_chat_more_options
@@ -124,22 +123,24 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
 
 @Immutable
-data class ChatScreenConfig(
-    val allowChatHistory: Boolean = true,
-    val allowNewChat: Boolean = true,
-    val allowArchiveChats: Boolean = true,
-    val allowDeleteChats: Boolean = true,
+@ConsistentCopyVisibility
+data class ChatScreenConfig internal constructor(
+    val allowChatHistory: Boolean,
+    val allowNewChat: Boolean,
+    val allowArchiveChats: Boolean,
+    val allowDeleteChats: Boolean,
 )
 
 @Composable
+@OptIn(ExperimentalComposeUiApi::class)
 fun AIChatScreen(
     paddingValues: PaddingValues,
     backend: AIChatBackend,
     state: AIChatState,
     actions: List<AIAction<*, *>> = emptyList(),
     historyStore: AIChatHistoryStore? = null,
-    config: ChatScreenConfig = ChatScreenConfig(),
-    aiConfig: AIChatConfig = AIChatConfig(),
+    config: ChatScreenConfig = AIChatDialogDefaults.screenConfig(),
+    aiConfig: AIChatConfig = AIChatDialogDefaults.aiConfig(),
 ) {
     val effectiveHistoryStore = historyStore.takeIf { config.allowChatHistory }
     val service = remember(backend, actions, aiConfig) {
@@ -163,7 +164,7 @@ fun AIChatScreen(
     var isDownloading by remember { mutableStateOf(false) }
     var isStartingNewChat by remember { mutableStateOf(false) }
     var isHistoryVisible by remember { mutableStateOf(false) }
-    var historyFilter by remember { mutableStateOf(AIChatHistoryFilter.Active) }
+    var includeArchivedChats by remember { mutableStateOf(false) }
     var historySessions by remember { mutableStateOf(emptyList<AIChatSession>()) }
     var currentSessionId by remember { mutableStateOf<String?>(null) }
     var currentSessionTitle by remember { mutableStateOf<String?>(null) }
@@ -294,6 +295,7 @@ fun AIChatScreen(
         input = TextFieldValue()
         voiceInputError = false
         clearError()
+        isHistoryVisible = false
     }
 
     LaunchedEffect(backend) {
@@ -306,19 +308,18 @@ fun AIChatScreen(
         }
     }
 
-    LaunchedEffect(effectiveHistoryStore, historyFilter) {
+    LaunchedEffect(effectiveHistoryStore, includeArchivedChats) {
         val store = effectiveHistoryStore
         if (store == null) {
             historySessions = emptyList()
             return@LaunchedEffect
         }
         try {
-            val includeArchived = historyFilter != AIChatHistoryFilter.Active
-            store.observeSessions(includeArchived).collect { sessions ->
-                historySessions = when (historyFilter) {
-                    AIChatHistoryFilter.All -> sessions
-                    AIChatHistoryFilter.Active -> sessions.filterNot { it.archived }
-                    AIChatHistoryFilter.Archived -> sessions.filter { it.archived }
+            store.observeSessions(includeArchivedChats).collect { sessions ->
+                historySessions = if (includeArchivedChats) {
+                    sessions
+                } else {
+                    sessions.filterNot { it.archived }
                 }
             }
         } catch (cancellation: CancellationException) {
@@ -393,9 +394,11 @@ fun AIChatScreen(
 
     val isAvailable =
         backendStatus?.isAvailable == true && !isSending && !isDownloading && !isStartingNewChat
-    val isBackendAvailable = backendStatus?.isAvailable == true
     val showChatManagement =
-        isBackendAvailable && (config.allowNewChat || effectiveHistoryStore != null)
+        config.allowNewChat || effectiveHistoryStore != null
+    BackHandler(enabled = isHistoryVisible) {
+        isHistoryVisible = false
+    }
     LaunchedEffect(focusRequestCount, isAvailable) {
         if (focusRequestCount > 0 && isAvailable) {
             focusRequester.requestFocus()
@@ -430,71 +433,81 @@ fun AIChatScreen(
         verticalArrangement = Arrangement.spacedBy(StyledTheme.spacing.medium),
     ) {
         if (showChatManagement) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(StyledTheme.spacing.small),
-            ) {
-                if (config.allowNewChat) {
-                    StyledTextButton(
-                        onClick = ::startNewChat,
-                        modifier = Modifier.weight(1f),
-                        enabled = !isSending && !isStartingNewChat,
-                        leadingIcon = Icons.Default.Add.toIconComposable(),
-                    ) {
-                        StyledText(stringResource(Res.string.ai_chat_new_chat))
-                    }
-                }
-                if (effectiveHistoryStore != null) {
+            if (isHistoryVisible && effectiveHistoryStore != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(StyledTheme.spacing.small),
+                ) {
                     StyledIconButton(
-                        onClick = { isHistoryVisible = !isHistoryVisible },
+                        onClick = { isHistoryVisible = false },
                         enabled = !isSending && !isStartingNewChat,
-                        icon = Icons.Default.History.toIconComposable(),
-                        contentDescription = stringResource(
-                            if (isHistoryVisible) {
-                                Res.string.ai_chat_hide_history
-                            } else {
-                                Res.string.ai_chat_show_history
-                            }
-                        ),
+                        icon = Icons.AutoMirrored.Filled.ArrowBack.toIconComposable(),
+                        contentDescription = stringResource(Res.string.ai_chat_hide_history),
                     )
-                    StyledOutlinedPopupDropdown(
-                        items = AIChatHistoryFilter.entries,
-                        selected = historyFilter,
-                        onSelectionChange = { _, selected -> historyFilter = selected },
-                        title = stringResource(Res.string.ai_chat_history_filter),
-                        content = {
-                            selection { selected ->
-                                StyledText(
-                                    text = selected?.label().orEmpty(),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            item { filter, selected ->
-                                StyledText(
-                                    text = filter.label(),
-                                    fontWeight = if (selected) FontWeight.SemiBold else null,
-                                )
-                            }
-                        },
+                    StyledText(
+                        text = stringResource(Res.string.ai_chat_history),
+                        modifier = Modifier.weight(1f),
+                        fontWeight = FontWeight.SemiBold,
                     )
+                }
+                StyledSwitch(
+                    checked = includeArchivedChats,
+                    onCheckedChange = { includeArchivedChats = it },
+                    enabled = !isSending && !isStartingNewChat,
+                    label = {
+                        StyledText(stringResource(Res.string.ai_chat_show_archived))
+                    },
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(StyledTheme.spacing.small),
+                ) {
+                    if (config.allowNewChat) {
+                        StyledTextButton(
+                            onClick = ::startNewChat,
+                            modifier = Modifier.weight(1f),
+                            enabled = !isSending && !isStartingNewChat,
+                            leadingIcon = Icons.Default.Add.toIconComposable(),
+                        ) {
+                            StyledText(stringResource(Res.string.ai_chat_new_chat))
+                        }
+                    }
+                    if (effectiveHistoryStore != null) {
+                        StyledIconButton(
+                            onClick = { isHistoryVisible = true },
+                            enabled = !isSending && !isStartingNewChat,
+                            icon = Icons.Default.History.toIconComposable(),
+                            contentDescription = stringResource(Res.string.ai_chat_show_history),
+                        )
+                    }
                 }
             }
         }
 
-        if (backendStatus?.isSupported == false) {
-            StatusMessage(stringResource(Res.string.ai_chat_unsupported))
+        val showingHistory =
+            showChatManagement && effectiveHistoryStore != null && isHistoryVisible
+
+        if (!showingHistory) {
+            if (backendStatus?.isSupported == false) {
+                StatusMessage(stringResource(Res.string.ai_chat_unsupported))
+            }
+            if (backendStatus == null && errorMessage == null) {
+                StatusMessage(stringResource(Res.string.ai_chat_backend_checking))
+            }
+            if (backendStatus?.isDownloadable == true) {
+                StatusMessage(stringResource(Res.string.ai_chat_model_not_ready))
+            }
+            if (isDownloading || backendStatus?.isDownloading == true) {
+                StatusMessage(stringResource(Res.string.ai_chat_downloading))
+            }
+            if (voiceInputError) {
+                StatusMessage(stringResource(Res.string.ai_chat_voice_unavailable))
+            }
         }
-        if (backendStatus == null && errorMessage == null) {
-            StatusMessage(stringResource(Res.string.ai_chat_backend_checking))
-        }
-        if (backendStatus?.isDownloadable == true) {
-            StatusMessage(stringResource(Res.string.ai_chat_model_not_ready))
-        }
-        if (isDownloading || backendStatus?.isDownloading == true) {
-            StatusMessage(stringResource(Res.string.ai_chat_downloading))
-        }
+
         errorMessage?.let { error ->
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -536,10 +549,6 @@ fun AIChatScreen(
                 }
             }
         }
-        if (voiceInputError) {
-            StatusMessage(stringResource(Res.string.ai_chat_voice_unavailable))
-        }
-
         if (showChatManagement) archiveFeedback?.let { feedback ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -579,15 +588,13 @@ fun AIChatScreen(
             }
         }
 
-        if (showChatManagement && effectiveHistoryStore != null && isHistoryVisible) {
+        if (showingHistory) {
             AIChatHistoryPanel(
-                modifier = Modifier.weight(0.4f).fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 sessions = historySessions,
-                filter = historyFilter,
+                includeArchivedChats = includeArchivedChats,
                 selectedSessionId = currentSessionId,
                 enabled = !isSending && !isStartingNewChat,
-                onNewChat = ::startNewChat,
-                allowNewChat = config.allowNewChat,
                 onSelect = ::openSession,
                 onRename = { session ->
                     sessionToRename = session
@@ -615,54 +622,46 @@ fun AIChatScreen(
                     deleteDialogState.show()
                 },
             )
-        }
+        } else {
+            ChatMessages(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                listState = listState,
+                messages = messages,
+                isSending = isSending,
+            )
 
-        ChatMessages(
-            modifier = Modifier
-                .weight(
-                    if (showChatManagement && effectiveHistoryStore != null && isHistoryVisible) {
-                        0.6f
-                    } else {
-                        1f
-                    }
-                )
-                .fillMaxWidth(),
-            listState = listState,
-            messages = messages,
-            isSending = isSending,
-        )
-
-        StyledInput(
-            value = input,
-            onValueChange = { input = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focusRequester),
-            enabled = isAvailable,
-            singleLine = true,
-            placeholder = { StyledText(stringResource(Res.string.ai_chat_prompt)) },
-            trailingIcon = {
-                Row(horizontalArrangement = Arrangement.spacedBy(StyledTheme.spacing.small)) {
-                    if (speechInput.isAvailable) {
+            StyledInput(
+                value = input,
+                onValueChange = { input = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester),
+                enabled = isAvailable,
+                singleLine = true,
+                placeholder = { StyledText(stringResource(Res.string.ai_chat_prompt)) },
+                trailingIcon = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(StyledTheme.spacing.small)) {
+                        if (speechInput.isAvailable) {
+                            StyledInputAction(
+                                icon = Icons.Default.Mic.toIconComposable(),
+                                onClick = {
+                                    voiceInputError = false
+                                    speechInput.start()
+                                },
+                                enabled = isAvailable,
+                                contentDescription = stringResource(Res.string.ai_chat_voice_input),
+                            )
+                        }
                         StyledInputAction(
-                            icon = Icons.Default.Mic.toIconComposable(),
-                            onClick = {
-                                voiceInputError = false
-                                speechInput.start()
-                            },
-                            enabled = isAvailable,
-                            contentDescription = stringResource(Res.string.ai_chat_voice_input),
+                            icon = Icons.AutoMirrored.Filled.Send.toIconComposable(),
+                            onClick = { sendMessage(input.text) },
+                            enabled = isAvailable && input.text.isNotBlank(),
+                            contentDescription = stringResource(Res.string.ai_chat_send),
                         )
                     }
-                    StyledInputAction(
-                        icon = Icons.AutoMirrored.Filled.Send.toIconComposable(),
-                        onClick = { sendMessage(input.text) },
-                        enabled = isAvailable && input.text.isNotBlank(),
-                        contentDescription = stringResource(Res.string.ai_chat_send),
-                    )
                 }
-            }
-        )
+            )
+        }
     }
 
     StyledDialog(
@@ -839,11 +838,9 @@ private fun ChatMessages(
 private fun AIChatHistoryPanel(
     modifier: Modifier,
     sessions: List<AIChatSession>,
-    filter: AIChatHistoryFilter,
+    includeArchivedChats: Boolean,
     selectedSessionId: String?,
     enabled: Boolean,
-    onNewChat: () -> Unit,
-    allowNewChat: Boolean,
     onSelect: (AIChatSession) -> Unit,
     onRename: (AIChatSession) -> Unit,
     allowArchiveChats: Boolean,
@@ -855,17 +852,6 @@ private fun AIChatHistoryPanel(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(StyledTheme.spacing.small),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(StyledTheme.spacing.small),
-        ) {
-            StyledText(
-                stringResource(Res.string.ai_chat_history),
-                modifier = Modifier.weight(1f),
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
         if (sessions.isEmpty()) {
             Column(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -874,22 +860,13 @@ private fun AIChatHistoryPanel(
             ) {
                 StyledText(
                     stringResource(
-                        when (filter) {
-                            AIChatHistoryFilter.All -> Res.string.ai_chat_no_history
-                            AIChatHistoryFilter.Active -> Res.string.ai_chat_no_active_chats
-                            AIChatHistoryFilter.Archived -> Res.string.ai_chat_no_archived_chats
+                        if (includeArchivedChats) {
+                            Res.string.ai_chat_no_history
+                        } else {
+                            Res.string.ai_chat_no_active_chats
                         }
                     )
                 )
-                if (allowNewChat && filter != AIChatHistoryFilter.Archived) {
-                    StyledOutlinedButton(
-                        onClick = onNewChat,
-                        enabled = enabled,
-                        leadingIcon = Icons.Default.Add.toIconComposable(),
-                    ) {
-                        StyledText(stringResource(Res.string.ai_chat_new_chat))
-                    }
-                }
             }
         } else {
             StyledLazyColumn(
@@ -917,11 +894,18 @@ private fun AIChatHistoryPanel(
                         onClick = { onSelect(session) },
                         enabled = enabled,
                         supporting = {
+                            val preview = session.messages.lastOrNull()?.content.orEmpty()
+                                .lineSequence()
+                                .firstOrNull()
+                                .orEmpty()
+                            val supportingText = if (session.archived) {
+                                val archivedLabel = stringResource(Res.string.ai_chat_archived)
+                                if (preview.isBlank()) archivedLabel else "$archivedLabel · $preview"
+                            } else {
+                                preview
+                            }
                             StyledText(
-                                text = session.messages.lastOrNull()?.content.orEmpty()
-                                    .lineSequence()
-                                    .firstOrNull()
-                                    .orEmpty(),
+                                text = supportingText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -998,15 +982,6 @@ private fun AIChatHistoryPanel(
 }
 
 @Composable
-private fun AIChatHistoryFilter.label(): String = stringResource(
-    when (this) {
-        AIChatHistoryFilter.All -> Res.string.ai_chat_all_chats
-        AIChatHistoryFilter.Active -> Res.string.ai_chat_active_chats
-        AIChatHistoryFilter.Archived -> Res.string.ai_chat_archived_chats
-    }
-)
-
-@Composable
 private fun ChatMessageBubble(message: AIChatMessage) {
     val isUser = message.role == AIMessageRole.User
     Row(
@@ -1059,12 +1034,6 @@ private fun formatByteCount(bytes: Long): String = when {
     bytes >= 1024L * 1024L -> "${bytes / (1024L * 1024L)} MB"
     bytes >= 1024L -> "${bytes / 1024L} KB"
     else -> "$bytes B"
-}
-
-private enum class AIChatHistoryFilter {
-    All,
-    Active,
-    Archived,
 }
 
 private data class AIChatArchiveFeedback(
