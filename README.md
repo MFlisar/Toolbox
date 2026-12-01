@@ -40,7 +40,7 @@
 | excel | excel functions |
 | coil | a coil module |
 | tasks | a tasks module including a task viewer |
-| ai | reusable AI chat UI and action framework |
+| ai | AI chat UI and action framework |
 
 # :arrow_right: Versions
 
@@ -146,6 +146,7 @@ implementation("io.github.mflisar.toolbox:diff:${toolbox}")
 implementation("io.github.mflisar.toolbox:excel:${toolbox}")
 implementation("io.github.mflisar.toolbox:coil:${toolbox}")
 implementation("io.github.mflisar.toolbox:tasks:${toolbox}")
+implementation("io.github.mflisar.toolbox:ai:${toolbox}")
 ```
 
 </details>
