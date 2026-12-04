@@ -8,6 +8,7 @@ import com.michaelflisar.composestyled.platform.Platform
 import com.michaelflisar.composestyled.platform.PlatformDefaults
 import com.michaelflisar.composestyled.platform.currentPlatform
 import com.michaelflisar.composestyled.registry.StyledRegistry
+import com.michaelflisar.composestyled.tokens.StyledColorScheme
 import com.michaelflisar.composestyled.tokens.StyledPadding
 import com.michaelflisar.composestyled.tokens.StyledShapes
 import com.michaelflisar.composestyled.tokens.StyledSizes
@@ -29,6 +30,7 @@ fun MainAppTheme(
     behavior: StyledTheme.Behavior = StyledTheme.Behavior(
         showScrollbars = PlatformDefaults.showScrollbars(platform),
     ),
+    additionalColorDefinitions: List<StyledColorScheme.Definition> = emptyList(),
     customization: (@Composable StyledRegistry.Builder.() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -42,6 +44,7 @@ fun MainAppTheme(
         spacings = spacings,
         sizes = sizes,
         behavior = behavior,
+        additionalColorDefinitions = additionalColorDefinitions,
         customization = customization,
         content = content,
     )
