@@ -4,7 +4,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -13,7 +13,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import com.michaelflisar.toolbox.app.features.navigation.LocalNav3ActiveScreen
-import com.michaelflisar.toolbox.app.features.navigation.LocalNavScreenViewModelStoreOwnerState
+import com.michaelflisar.toolbox.app.features.navigation.LocalNavScreenViewModelStoreOwnersState
 import com.michaelflisar.toolbox.app.features.navigation.NavScreen
 import com.michaelflisar.toolbox.app.features.navigation.NavScreenDefaults
 import com.michaelflisar.toolbox.app.features.navigation.NavScreenViewModelStoreOwner
@@ -54,13 +54,17 @@ internal fun MainNavDisplay(
                         LocalMainBackStackManager provides manager,
                         LocalNav3ActiveScreen provides screen,
                     ) {
-                        if (screen == manager.activeBackStack.lastOrNull()) {
-                            val owner = checkNotNull(LocalViewModelStoreOwner.current) {
-                                "NavDisplay entry did not provide a ViewModelStoreOwner"
-                            }
-                            val ownerState = LocalNavScreenViewModelStoreOwnerState.current
-                            SideEffect {
-                                ownerState.value = NavScreenViewModelStoreOwner(screen, owner)
+                        val owner = checkNotNull(LocalViewModelStoreOwner.current) {
+                            "NavDisplay entry did not provide a ViewModelStoreOwner"
+                        }
+                        val ownerState = LocalNavScreenViewModelStoreOwnersState.current
+                        DisposableEffect(ownerState, screen, owner) {
+                            val entryOwner = NavScreenViewModelStoreOwner(screen, owner)
+                            ownerState.value =
+                                ownerState.value.filterNot { it.owner === owner } + entryOwner
+                            onDispose {
+                                ownerState.value =
+                                    ownerState.value.filterNot { it.owner === owner }
                             }
                         }
                         content(screen)

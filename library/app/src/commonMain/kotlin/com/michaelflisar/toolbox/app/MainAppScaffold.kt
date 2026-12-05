@@ -134,7 +134,7 @@ import com.michaelflisar.kotpreferences.compose.asMutableStateNotNull
 import com.michaelflisar.kotpreferences.compose.collectAsStateNotNull
 import com.michaelflisar.kotpreferences.compose.collectAsStateWithLifecycleNotNull
 import com.michaelflisar.toolbox.app.features.debug.DebugOverlay
-import com.michaelflisar.toolbox.app.features.navigation.LocalNavScreenViewModelStoreOwnerState
+import com.michaelflisar.toolbox.app.features.navigation.LocalNavScreenViewModelStoreOwnersState
 import com.michaelflisar.toolbox.app.features.navigation.NavScreen
 import com.michaelflisar.toolbox.app.features.navigation.NavScreenDefaults
 import com.michaelflisar.toolbox.app.features.navigation.NavScreenViewModelStoreOwner
@@ -555,27 +555,27 @@ fun MainAppScaffold(
         navigationOptions = navigationOptions,
     )
     val activeBackStack = mainBackStackManager.activeBackStack
-    val activeScreenViewModelStoreOwnerState =
-        remember { mutableStateOf<NavScreenViewModelStoreOwner?>(null) }
+    val navScreenViewModelStoreOwnersState =
+        remember { mutableStateOf<List<NavScreenViewModelStoreOwner>>(emptyList()) }
 
     CompositionLocalProvider(
         LocalMainBackStackManager provides mainBackStackManager,
-        LocalNavScreenViewModelStoreOwnerState provides activeScreenViewModelStoreOwnerState,
+        LocalNavScreenViewModelStoreOwnersState provides navScreenViewModelStoreOwnersState,
     ) {
         val activeScreen = activeBackStack.lastOrNull() as? NavScreen
             ?: error("The active Nav3 back stack must end with a NavScreen key.")
-        val activeScreenViewModelStoreOwner = activeScreenViewModelStoreOwnerState.value
-            ?.takeIf { it.screen == activeScreen }
-            ?.owner
+        val toolbarScreenViewModelStoreOwner =
+            navScreenViewModelStoreOwnersState.value.lastOrNull { it.screen == activeScreen }
+                ?: navScreenViewModelStoreOwnersState.value.lastOrNull()
         var toolbarConfig: ToolbarConfig? = null
         var selectionContent: (@Composable () -> Unit)? = null
-        if (activeScreenViewModelStoreOwner != null) {
+        if (toolbarScreenViewModelStoreOwner != null) {
             CompositionLocalProvider(
-                LocalViewModelStoreOwner provides activeScreenViewModelStoreOwner,
+                LocalViewModelStoreOwner provides toolbarScreenViewModelStoreOwner.owner,
             ) {
-                key(activeScreen) {
-                    toolbarConfig = activeScreen.Toolbar()
-                    selectionContent = activeScreen.SelectionContent()
+                key(toolbarScreenViewModelStoreOwner.screen) {
+                    toolbarConfig = toolbarScreenViewModelStoreOwner.screen.Toolbar()
+                    selectionContent = toolbarScreenViewModelStoreOwner.screen.SelectionContent()
                 }
             }
         }
@@ -686,7 +686,7 @@ fun MainAppScaffold(
                                             .zIndex(1f)
                                     ) {
                                         val screenViewModelStoreOwner =
-                                            activeScreenViewModelStoreOwner
+                                            toolbarScreenViewModelStoreOwner?.owner
                                         if (screenViewModelStoreOwner == null) {
                                             topAppBar(toolbarConfig)
                                             selectionContent?.invoke()

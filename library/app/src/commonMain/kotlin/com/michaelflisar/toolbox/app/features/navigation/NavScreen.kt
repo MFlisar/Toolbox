@@ -158,10 +158,11 @@ object NavScreenDefaults {
  *
  * Each concrete implementation must be serializable to support saving and restoring the back
  * stack. Navigation displays provide a ViewModelStore per entry, so ViewModels are scoped to this
- * destination and cleared when its entry is removed. When rendered through the scaffold's
- * [NavDisplay], [Toolbar] and [SelectionContent] use the same entry owner as [Content]. Keep only
- * route data in the constructor; composable content and scaffold slots are provided by methods
- * and are not part of the key.
+ * destination and cleared when its entry is removed. The owner belongs to the Nav3 entry, not this
+ * key, and remains available while the entry participates in a transition. When rendered through
+ * the scaffold's [NavDisplay], [Toolbar] and [SelectionContent] use the same entry owner as
+ * [Content]. Keep only route data in the constructor; composable content and scaffold slots are
+ * provided by methods and are not part of the key.
  */
 interface NavScreen : NavKey {
 
@@ -194,9 +195,9 @@ internal data class NavScreenViewModelStoreOwner(
     val owner: ViewModelStoreOwner,
 )
 
-internal val LocalNavScreenViewModelStoreOwnerState =
-    compositionLocalOf<MutableState<NavScreenViewModelStoreOwner?>> {
-        error("LocalNavScreenViewModelStoreOwnerState was not provided")
+internal val LocalNavScreenViewModelStoreOwnersState =
+    compositionLocalOf<MutableState<List<NavScreenViewModelStoreOwner>>> {
+        error("LocalNavScreenViewModelStoreOwnersState was not provided")
     }
 
 internal val LocalNav3ActiveScreen = compositionLocalOf<NavScreen?> { null }
