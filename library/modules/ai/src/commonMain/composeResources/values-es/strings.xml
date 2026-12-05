@@ -5,6 +5,7 @@
     <string name="ai_chat_intro">Haz una pregunta y recibe una respuesta del proveedor de IA configurado.</string>
     <string name="ai_chat_prompt">Haz una pregunta...</string>
     <string name="ai_chat_send">Enviar</string>
+    <string name="ai_chat_retry">Intentar de nuevo</string>
     <string name="ai_chat_sending">Pensando...</string>
     <string name="ai_chat_download_model">Descargar modelo de IA</string>
     <string name="ai_chat_downloading">El modelo de IA se está descargando...</string>
@@ -14,6 +15,7 @@
     <string name="ai_chat_unsupported">La IA no es compatible con este dispositivo.</string>
     <string name="ai_chat_model_not_ready">El modelo de IA aún no está listo.</string>
     <string name="ai_chat_error">La solicitud de IA ha fallado: %1$s</string>
+    <string name="ai_chat_request_cancelled">La solicitud de IA se canceló antes de recibir una respuesta.</string>
     <string name="ai_chat_show_details">Mostrar detalles</string>
     <string name="ai_chat_hide_details">Ocultar detalles</string>
     <string name="ai_chat_history">Historial de chats</string>

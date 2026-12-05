@@ -20,7 +20,7 @@ object AIChatDialogDefaults {
         "You are a helpful assistant. Answer in the language used by the user. " +
             "Use only information from the conversation and action results; clearly say " +
             "when you do not know."
-    const val DEFAULT_MAX_ACTION_CALLS = 4
+    const val DEFAULT_MAX_ACTION_CALLS = 8
 
     fun screenConfig(
         allowChatHistory: Boolean = true,

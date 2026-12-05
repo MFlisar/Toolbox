@@ -91,6 +91,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 import androidx.savedstate.serialization.SavedStateConfiguration
@@ -133,8 +134,10 @@ import com.michaelflisar.kotpreferences.compose.asMutableStateNotNull
 import com.michaelflisar.kotpreferences.compose.collectAsStateNotNull
 import com.michaelflisar.kotpreferences.compose.collectAsStateWithLifecycleNotNull
 import com.michaelflisar.toolbox.app.features.debug.DebugOverlay
+import com.michaelflisar.toolbox.app.features.navigation.LocalNavScreenViewModelStoreOwnerState
 import com.michaelflisar.toolbox.app.features.navigation.NavScreen
 import com.michaelflisar.toolbox.app.features.navigation.NavScreenDefaults
+import com.michaelflisar.toolbox.app.features.navigation.NavScreenViewModelStoreOwner
 import com.michaelflisar.toolbox.app.features.navigation.PlatformNavigationBackHandler
 import com.michaelflisar.toolbox.app.features.navigation.RegisterNavigationBackHandler
 import com.michaelflisar.toolbox.app.features.navigation.ToolbarConfig
@@ -552,14 +555,30 @@ fun MainAppScaffold(
         navigationOptions = navigationOptions,
     )
     val activeBackStack = mainBackStackManager.activeBackStack
+    val activeScreenViewModelStoreOwnerState =
+        remember { mutableStateOf<NavScreenViewModelStoreOwner?>(null) }
 
     CompositionLocalProvider(
         LocalMainBackStackManager provides mainBackStackManager,
+        LocalNavScreenViewModelStoreOwnerState provides activeScreenViewModelStoreOwnerState,
     ) {
         val activeScreen = activeBackStack.lastOrNull() as? NavScreen
             ?: error("The active Nav3 back stack must end with a NavScreen key.")
-        val toolbarConfig = key(activeScreen) { activeScreen.Toolbar() }
-        val selectionContent = key(activeScreen) { activeScreen.SelectionContent() }
+        val activeScreenViewModelStoreOwner = activeScreenViewModelStoreOwnerState.value
+            ?.takeIf { it.screen == activeScreen }
+            ?.owner
+        var toolbarConfig: ToolbarConfig? = null
+        var selectionContent: (@Composable () -> Unit)? = null
+        if (activeScreenViewModelStoreOwner != null) {
+            CompositionLocalProvider(
+                LocalViewModelStoreOwner provides activeScreenViewModelStoreOwner,
+            ) {
+                key(activeScreen) {
+                    toolbarConfig = activeScreen.Toolbar()
+                    selectionContent = activeScreen.SelectionContent()
+                }
+            }
+        }
         val showToolbar =
             showTopAppBarWithoutToolbar || toolbarConfig != null || selectionContent != null
         val showNavigation = navigationItems.isNotEmpty()
@@ -666,8 +685,19 @@ fun MainAppScaffold(
                                             .wrapContentHeight()
                                             .zIndex(1f)
                                     ) {
-                                        topAppBar(toolbarConfig)
-                                        selectionContent?.invoke()
+                                        val screenViewModelStoreOwner =
+                                            activeScreenViewModelStoreOwner
+                                        if (screenViewModelStoreOwner == null) {
+                                            topAppBar(toolbarConfig)
+                                            selectionContent?.invoke()
+                                        } else {
+                                            CompositionLocalProvider(
+                                                LocalViewModelStoreOwner provides screenViewModelStoreOwner,
+                                            ) {
+                                                topAppBar(toolbarConfig)
+                                                selectionContent?.invoke()
+                                            }
+                                        }
                                     }
                                 }
                             },

@@ -99,7 +99,9 @@ import com.michaelflisar.toolbox.ai.resources.ai_chat_more_options
 import com.michaelflisar.toolbox.ai.resources.ai_chat_delete_permanently
 import com.michaelflisar.toolbox.ai.resources.ai_chat_cancel
 import com.michaelflisar.toolbox.ai.resources.ai_chat_prompt
+import com.michaelflisar.toolbox.ai.resources.ai_chat_request_cancelled
 import com.michaelflisar.toolbox.ai.resources.ai_chat_restore
+import com.michaelflisar.toolbox.ai.resources.ai_chat_retry
 import com.michaelflisar.toolbox.ai.resources.ai_chat_send
 import com.michaelflisar.toolbox.ai.resources.ai_chat_sending
 import com.michaelflisar.toolbox.ai.resources.ai_chat_show_details
@@ -110,8 +112,10 @@ import com.michaelflisar.toolbox.ai.resources.ai_chat_voice_unavailable
 import com.michaelflisar.toolbox.ai.resources.ai_chat_you
 import com.michaelflisar.lumberjack.core.L
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -171,15 +175,19 @@ fun AIChatScreen(
     var renameValue by remember { mutableStateOf(TextFieldValue()) }
     var archiveFeedback by remember { mutableStateOf<AIChatArchiveFeedback?>(null) }
     var focusRequestCount by remember { mutableStateOf(0) }
+    var failedMessageIndex by remember { mutableStateOf<Int?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var errorDetails by remember { mutableStateOf<String?>(null) }
     var isErrorDetailsVisible by remember { mutableStateOf(false) }
+    var requestWasCancelled by remember { mutableStateOf(false) }
     var voiceInputError by remember { mutableStateOf(false) }
 
     fun clearError() {
         errorMessage = null
         errorDetails = null
         isErrorDetailsVisible = false
+        requestWasCancelled = false
+        failedMessageIndex = null
     }
 
     fun showError(exception: Exception) {
@@ -187,6 +195,15 @@ fun AIChatScreen(
         errorMessage = exception.message ?: exception::class.simpleName.orEmpty()
         errorDetails = exception.stackTraceToString()
         isErrorDetailsVisible = false
+        requestWasCancelled = false
+    }
+
+    fun showRequestCancelled(cancellation: CancellationException) {
+        L.e(cancellation)
+        errorMessage = null
+        errorDetails = cancellation.stackTraceToString()
+        isErrorDetailsVisible = false
+        requestWasCancelled = true
     }
 
     fun resetConversation() {
@@ -291,6 +308,9 @@ fun AIChatScreen(
         input = TextFieldValue()
         voiceInputError = false
         clearError()
+        failedMessageIndex = messages.lastIndex.takeIf {
+            messages.lastOrNull()?.role == AIMessageRole.User
+        }
         isHistoryVisible = false
     }
 
@@ -337,6 +357,32 @@ fun AIChatScreen(
         }
     }
 
+    fun requestResponse(conversation: List<AIChatMessage>, userMessageIndex: Int) {
+        if (isSending || isStartingNewChat || backendStatus?.isAvailable != true) return
+        clearError()
+        isSending = true
+        scope.launch {
+            try {
+                persistCurrentSessionSafely()
+                val response = service.reply(conversation)
+                messages += AIChatMessage(AIMessageRole.Assistant, response)
+                persistCurrentSessionSafely()
+            } catch (cancellation: CancellationException) {
+                if (currentCoroutineContext().isActive) {
+                    showRequestCancelled(cancellation)
+                    failedMessageIndex = userMessageIndex
+                } else {
+                    throw cancellation
+                }
+            } catch (error: Exception) {
+                showError(error)
+                failedMessageIndex = userMessageIndex
+            } finally {
+                isSending = false
+            }
+        }
+    }
+
     val sendMessage: (String) -> Unit = { rawMessage ->
         val text = rawMessage.trim()
         if (text.isNotEmpty() && !isSending &&
@@ -344,25 +390,18 @@ fun AIChatScreen(
         ) {
             input = TextFieldValue()
             voiceInputError = false
-            clearError()
             currentSessionArchived = false
             messages += AIChatMessage(AIMessageRole.User, text)
-            isSending = true
-            val conversation = messages.toList()
-            scope.launch {
-                try {
-                    persistCurrentSessionSafely()
-                    val response = service.reply(conversation)
-                    messages += AIChatMessage(AIMessageRole.Assistant, response)
-                    persistCurrentSessionSafely()
-                } catch (cancellation: CancellationException) {
-                    throw cancellation
-                } catch (error: Exception) {
-                    showError(error)
-                } finally {
-                    isSending = false
-                }
-            }
+            requestResponse(messages.toList(), messages.lastIndex)
+        }
+    }
+    val retryMessage: () -> Unit = {
+        val index = failedMessageIndex
+        if (index != null && index in messages.indices &&
+            messages[index].role == AIMessageRole.User
+        ) {
+            currentSessionArchived = false
+            requestResponse(messages.toList(), index)
         }
     }
 
@@ -474,12 +513,17 @@ fun AIChatScreen(
             }
         }
 
-        errorMessage?.let { error ->
+        val requestError = when {
+            requestWasCancelled -> stringResource(Res.string.ai_chat_request_cancelled)
+            errorMessage != null -> stringResource(Res.string.ai_chat_error, errorMessage.orEmpty())
+            else -> null
+        }
+        requestError?.let { error ->
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(StyledTheme.spacing.small),
             ) {
-                StatusMessage(stringResource(Res.string.ai_chat_error, error))
+                StatusMessage(error)
                 errorDetails?.let { details ->
                     StyledOutlinedButton(
                         onClick = { isErrorDetailsVisible = !isErrorDetailsVisible },
@@ -594,6 +638,9 @@ fun AIChatScreen(
                 listState = listState,
                 messages = messages,
                 isSending = isSending,
+                failedMessageIndex = failedMessageIndex,
+                onRetry = retryMessage,
+                retryEnabled = !isSending && !isStartingNewChat && backendStatus?.isAvailable == true,
             )
 
             StyledInput(
@@ -773,6 +820,9 @@ private fun ChatMessages(
     listState: androidx.compose.foundation.lazy.LazyListState,
     messages: List<AIChatMessage>,
     isSending: Boolean,
+    failedMessageIndex: Int?,
+    onRetry: () -> Unit,
+    retryEnabled: Boolean,
 ) {
     if (messages.isEmpty() && !isSending) {
         Column(modifier = modifier) {}
@@ -784,7 +834,24 @@ private fun ChatMessages(
             verticalArrangement = Arrangement.spacedBy(StyledTheme.spacing.small),
         ) {
             items(messages.size) { index ->
-                ChatMessageBubble(messages[index])
+                Column(verticalArrangement = Arrangement.spacedBy(StyledTheme.spacing.small)) {
+                    ChatMessageBubble(messages[index])
+                    if (index == failedMessageIndex &&
+                        messages[index].role == AIMessageRole.User
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                        ) {
+                            StyledTextButton(
+                                onClick = onRetry,
+                                enabled = retryEnabled,
+                            ) {
+                                StyledText(stringResource(Res.string.ai_chat_retry))
+                            }
+                        }
+                    }
+                }
             }
             if (isSending) {
                 item {

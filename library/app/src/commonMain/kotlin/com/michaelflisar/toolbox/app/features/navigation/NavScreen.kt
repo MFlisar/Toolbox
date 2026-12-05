@@ -13,8 +13,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
@@ -156,8 +158,10 @@ object NavScreenDefaults {
  *
  * Each concrete implementation must be serializable to support saving and restoring the back
  * stack. Navigation displays provide a ViewModelStore per entry, so ViewModels are scoped to this
- * destination and cleared when its entry is removed. Keep only route data in the constructor;
- * composable content and scaffold slots are provided by methods and are not part of the key.
+ * destination and cleared when its entry is removed. When rendered through the scaffold's
+ * [NavDisplay], [Toolbar] and [SelectionContent] use the same entry owner as [Content]. Keep only
+ * route data in the constructor; composable content and scaffold slots are provided by methods
+ * and are not part of the key.
  */
 interface NavScreen : NavKey {
 
@@ -184,6 +188,16 @@ interface NavScreen : NavKey {
     @Composable
     fun SelectionContent(): (@Composable () -> Unit)? = null
 }
+
+internal data class NavScreenViewModelStoreOwner(
+    val screen: NavScreen,
+    val owner: ViewModelStoreOwner,
+)
+
+internal val LocalNavScreenViewModelStoreOwnerState =
+    compositionLocalOf<MutableState<NavScreenViewModelStoreOwner?>> {
+        error("LocalNavScreenViewModelStoreOwnerState was not provided")
+    }
 
 internal val LocalNav3ActiveScreen = compositionLocalOf<NavScreen?> { null }
 

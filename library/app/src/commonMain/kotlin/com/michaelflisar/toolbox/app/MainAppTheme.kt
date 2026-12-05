@@ -30,7 +30,9 @@ fun MainAppTheme(
     behavior: StyledTheme.Behavior = StyledTheme.Behavior(
         showScrollbars = PlatformDefaults.showScrollbars(platform),
     ),
-    additionalColorDefinitions: List<StyledColorScheme.Definition> = emptyList(),
+    additionalColorDefinitions: @Composable StyledColorScheme.() -> List<StyledColorScheme.Definition> = {
+        emptyList()
+    },
     customization: (@Composable StyledRegistry.Builder.() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
