@@ -8,11 +8,11 @@ cachefileprovider =         "1.0.0"
 kotpreferences =        	"4.0.1"
 lumberjack =                "12.0.0"
 composecolors =             "2.0.0"
-composestyled =             "0.0.1-alpha54"
+composestyled =             "0.0.1-alpha56"
 
 # plugins only
 kmpicon =                   "1.0.0"
-kmpdevtools =               "9.4.2" # use the "devTools" task to change the version
+kmpdevtools =               "9.4.3" # use the "devTools" task to change the version
 
 [plugins]
 
