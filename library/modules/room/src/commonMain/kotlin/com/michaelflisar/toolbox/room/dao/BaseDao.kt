@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.RoomRawQuery
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import androidx.room.execSQL
 import com.michaelflisar.toolbox.room.RoomQueryUtil
 import com.michaelflisar.toolbox.room.RoomUtil
@@ -28,6 +29,12 @@ abstract class BaseDaoInternal<ID : Number, Entity : IRoomEntity<ID, Entity>> {
 
     @Update
     abstract suspend fun _update(items: List<Entity>): Int
+
+    @Upsert
+    abstract suspend fun _upsert(items: List<Entity>): List<Long>
+
+    @Upsert
+    abstract suspend fun _upsert(item: Entity): Long
 
     @RawQuery
     abstract suspend fun _rawList(query: RoomRawQuery): List<Entity>
@@ -109,6 +116,23 @@ abstract class BaseDao<ID : Number, Entity : IRoomEntity<ID, Entity>>(
     @Transaction
     open suspend fun update(items: List<Entity>): Int =
         RoomUtil.runQueryInChunksAndReturnCount(items) { _update(it) }
+
+    // -----------------
+    // UPSERT
+    // -----------------
+
+    suspend fun upsert(item: Entity): Entity =
+        item.copyWithId(id.fromRowId(_upsert(item)))
+
+    @Transaction
+    open suspend fun upsert(items: List<Entity>): List<Entity> {
+        return RoomUtil.runQueryInChunks(items) { items ->
+            val newIds = _upsert(items)
+            newIds.mapIndexed { index, newId ->
+                items[index].copyWithId(id.fromRowId(newId))
+            }
+        }
+    }
 
     // -----------------
     // INSERT
