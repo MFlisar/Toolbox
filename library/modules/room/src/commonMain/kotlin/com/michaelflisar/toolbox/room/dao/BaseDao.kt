@@ -2,11 +2,11 @@ package com.michaelflisar.toolbox.room.dao
 
 import androidx.room.Delete
 import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.RawQuery
 import androidx.room.RoomDatabase
 import androidx.room.RoomRawQuery
 import androidx.room.Transaction
+import androidx.room.Update
 import androidx.room.execSQL
 import com.michaelflisar.toolbox.room.RoomQueryUtil
 import com.michaelflisar.toolbox.room.RoomUtil
@@ -20,11 +20,14 @@ abstract class BaseDaoInternal<ID : Number, Entity : IRoomEntity<ID, Entity>> {
     @Delete
     abstract suspend fun _delete(items: List<Entity>): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract suspend fun _insertOrUpdate(items: List<Entity>): List<Long>
+    @Insert
+    abstract suspend fun _insert(items: List<Entity>): List<Long>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract suspend fun _insertOrUpdate(item: Entity): Long
+    @Insert
+    abstract suspend fun _insert(item: Entity): Long
+
+    @Update
+    abstract suspend fun _update(items: List<Entity>): Int
 
     @RawQuery
     abstract suspend fun _rawList(query: RoomRawQuery): List<Entity>
@@ -44,7 +47,7 @@ abstract class BaseDao<ID : Number, Entity : IRoomEntity<ID, Entity>>(
     val id: DaoID<ID>,
     val tableName: String,
     val columnId: String,
-    val sortAll: String? = null
+    val sortAll: String? = null,
 ) : BaseDaoInternal<ID, Entity>() {
 
     // -----------------
@@ -97,18 +100,30 @@ abstract class BaseDao<ID : Number, Entity : IRoomEntity<ID, Entity>>(
     suspend fun deleteAll() = _rawInt(RoomQueryUtil.deleteAll(tableName))
 
     // -----------------
-    // INSERT / UPDATE
+    // UPDATE
     // -----------------
 
-    suspend fun persist(items: List<Entity>): List<Entity> {
+    @Update
+    abstract suspend fun update(item: Entity): Int
+
+    @Transaction
+    open suspend fun update(items: List<Entity>): Int =
+        RoomUtil.runQueryInChunksAndReturnCount(items) { _update(it) }
+
+    // -----------------
+    // INSERT
+    // -----------------
+
+    suspend fun insert(item: Entity): Entity =
+        item.copyWithId(id.fromRowId(_insert(item)))
+
+    suspend fun insert(items: List<Entity>): List<Entity> {
         return RoomUtil.runQueryInChunks(items) { items ->
-            val newIds = _insertOrUpdate(items)
+            val newIds = _insert(items)
             newIds.mapIndexed { index, newId ->
                 items[index].copyWithId(id.fromRowId(newId))
             }
         }
     }
 
-    suspend fun persist(item: Entity): Entity =
-        item.copyWithId(id.fromRowId(_insertOrUpdate(item)))
 }

@@ -3,10 +3,10 @@ package com.michaelflisar.toolbox.room.dao
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.RawQuery
 import androidx.room.RoomRawQuery
 import androidx.room.Transaction
+import androidx.room.Update
 import com.michaelflisar.toolbox.room.RoomQueryUtil
 import com.michaelflisar.toolbox.room.RoomUtil
 
@@ -66,7 +66,7 @@ abstract class BaseDaoCrossRef<ID : Number, T : Any>(
     }
 
     // -------------------------
-    // delete / insertOrUpdate
+    // delete / insert / update
     // -------------------------
 
     suspend fun _deleteLeftIds(ids: List<ID>) = _rawQueryListIDs(queryDeleteLeft(ids))
@@ -118,11 +118,17 @@ abstract class BaseDaoCrossRef<ID : Number, T : Any>(
     // INSERT / UPDATE
     // -----------------
 
-    @Insert(onConflict = OnConflictStrategy.Companion.REPLACE)
-    abstract suspend fun insertOrUpdate(items: List<T>): List<Long>
+    @Insert
+    abstract suspend fun insert(items: List<T>): List<Long>
 
-    @Insert(onConflict = OnConflictStrategy.Companion.REPLACE)
-    abstract suspend fun insertOrUpdate(item: T): Long
+    @Insert
+    abstract suspend fun insert(item: T): Long
+
+    @Update
+    abstract suspend fun update(items: List<T>): Int
+
+    @Update
+    abstract suspend fun update(item: T): Int
 
     // -----------------
     // RAW
