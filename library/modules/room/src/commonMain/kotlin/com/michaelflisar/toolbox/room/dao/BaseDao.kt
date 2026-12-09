@@ -121,15 +121,18 @@ abstract class BaseDao<ID : Number, Entity : IRoomEntity<ID, Entity>>(
     // UPSERT
     // -----------------
 
+    private fun copyWithUpsertId(item: Entity, rowId: Long): Entity =
+        item.copyWithId(if (rowId == -1L) item.id else id.fromRowId(rowId))
+
     suspend fun upsert(item: Entity): Entity =
-        item.copyWithId(id.fromRowId(_upsert(item)))
+        copyWithUpsertId(item, _upsert(item))
 
     @Transaction
     open suspend fun upsert(items: List<Entity>): List<Entity> {
         return RoomUtil.runQueryInChunks(items) { items ->
             val newIds = _upsert(items)
             newIds.mapIndexed { index, newId ->
-                items[index].copyWithId(id.fromRowId(newId))
+                copyWithUpsertId(items[index], newId)
             }
         }
     }
