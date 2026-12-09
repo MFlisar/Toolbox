@@ -12,7 +12,7 @@ composestyled =             "0.0.1-alpha56"
 
 # plugins only
 kmpicon =                   "1.0.0"
-kmpdevtools =               "9.4.7" # use the "devTools" task to change the version
+kmpdevtools =               "9.4.8" # use the "devTools" task to change the version
 
 [plugins]
 
