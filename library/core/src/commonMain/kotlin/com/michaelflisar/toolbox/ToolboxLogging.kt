@@ -17,13 +17,7 @@ object ToolboxLogging {
 
     private var enabledTags: Map<Tag, Level> = HashMap()
 
-    fun enableAll(excluded: List<Tag> = emptyList(), level: Level = Level.VERBOSE) {
-        enabledTags = Tag.entries.toList()
-            .filter { it !in excluded }
-            .associateWith { level }
-    }
-
-    fun enable(level: Level = Level.VERBOSE, vararg tags: Tag) {
+    fun enable(level: Level = Level.VERBOSE, tags: List<Tag> = Tag.entries) {
         enabledTags = tags.toList().associateWith { level }
     }
 
@@ -61,6 +55,17 @@ private fun L.log(
         }
 }
 
+fun L.verbose(tag: ToolboxLogging.Tag, force: Boolean = false, message: () -> String) =
+    log(Level.VERBOSE, tag, force, message = message)
+
+fun L.verbose(
+    tag: ToolboxLogging.Tag,
+    force: Boolean = false,
+    t: Throwable,
+    message: (() -> String)? = null,
+) = log(Level.VERBOSE, tag, force, t, message ?: { "" })
+
+/*
 fun L.info(tag: ToolboxLogging.Tag, force: Boolean = false, message: () -> String) =
     log(Level.INFO, tag, force, message = message)
 
@@ -70,6 +75,7 @@ fun L.info(
     t: Throwable,
     message: (() -> String)? = null,
 ) = log(Level.INFO, tag, force, t, message ?: { "" })
+*/
 
 fun L.debug(tag: ToolboxLogging.Tag, force: Boolean = false, message: () -> String) =
     log(Level.DEBUG, tag, force, message = message)

@@ -78,7 +78,7 @@ object Shared {
         updateManager.update(AppScope, AppSetup.get())
 
         // 2) inits
-        ToolboxLogging.enableAll()
+        ToolboxLogging.enable()
     }
 
     @Composable

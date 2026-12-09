@@ -27,7 +27,7 @@ object NotificationUtil {
                 for (i in channels.indices.reversed()) {
                     notificationManager.deleteNotificationChannel(channels[i].id)
                 }
-                L.info(ToolboxLogging.Tag.None) { "Notification channels cleaned" }
+                L.verbose(ToolboxLogging.Tag.None) { "Notification channels cleaned" }
             } catch (e: Exception) {
                 L.e(e)
             }

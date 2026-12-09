@@ -14,9 +14,8 @@ import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import com.michaelflisar.lumberjack.core.L
 import com.michaelflisar.toolbox.ToolboxLogging
-import com.michaelflisar.toolbox.debug
 import com.michaelflisar.toolbox.error
-import com.michaelflisar.toolbox.info
+import com.michaelflisar.toolbox.verbose
 
 @Composable
 fun CoilImage(
@@ -27,13 +26,13 @@ fun CoilImage(
 ) {
     if (data == null) {
         if (showPlaceholderBox) {
-            L.debug(ToolboxLogging.Tag.Coil) { "NO media data..." }
+            L.verbose(ToolboxLogging.Tag.Coil) { "NO media data..." }
             Box(modifier = modifier)
         } else {
-            L.info(ToolboxLogging.Tag.Coil) { "NO media data... => showPlaceholderBox = false => no box shown" }
+            L.verbose(ToolboxLogging.Tag.Coil) { "NO media data... => showPlaceholderBox = false => no box shown" }
         }
     } else if (data is ImageVector) {
-        L.info(ToolboxLogging.Tag.Coil) { "data is ImageVector => showing ImageVector" }
+        L.verbose(ToolboxLogging.Tag.Coil) { "data is ImageVector => showing ImageVector" }
         Image(
             imageVector = data,
             contentDescription = null,
@@ -41,7 +40,7 @@ fun CoilImage(
             modifier = modifier,
         )
     } else {
-        L.info(ToolboxLogging.Tag.Coil) { "data is ${data::class.simpleName ?: data::class} => showing AsyncImage" }
+        L.verbose(ToolboxLogging.Tag.Coil) { "data is ${data::class.simpleName ?: data::class} => showing AsyncImage" }
         AsyncImage(
             model = data,
             contentDescription = null,
@@ -97,7 +96,7 @@ fun CoilMultiImage(
         }
     } else {
         LaunchedEffect(idx, showIndex?.intValue, d, data) {
-            L.info(ToolboxLogging.Tag.Coil) { "idx = $idx | showIndex = ${showIndex?.intValue} | d = $d | data.size = ${data.size} | data = $data" }
+            L.verbose(ToolboxLogging.Tag.Coil) { "idx = $idx | showIndex = ${showIndex?.intValue} | d = $d | data.size = ${data.size} | data = $data" }
         }
     }
 }
