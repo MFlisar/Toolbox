@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import com.michaelflisar.composepreferences.styled.layout.PreferenceSection
 import com.michaelflisar.kotpreferences.core.interfaces.Storage
+import com.michaelflisar.lumberjack.core.classes.Level
 import com.michaelflisar.lumberjack.core.interfaces.IFileLoggingSetup
 import com.michaelflisar.toolbox.ToolboxLogging
 import com.michaelflisar.toolbox.app.AppScope
@@ -78,7 +79,7 @@ object Shared {
         updateManager.update(AppScope, AppSetup.get())
 
         // 2) inits
-        ToolboxLogging.enable()
+        ToolboxLogging.enable(level = Level.DEBUG)
     }
 
     @Composable

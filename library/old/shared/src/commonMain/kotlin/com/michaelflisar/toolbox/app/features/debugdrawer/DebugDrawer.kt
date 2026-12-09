@@ -42,7 +42,7 @@ import com.michaelflisar.toolbox.app.AppSetup
 import com.michaelflisar.toolbox.app.debug.DebugPrefs
 import com.michaelflisar.toolbox.app.features.backhandlerregistry.RegisterBackHandler
 import com.michaelflisar.toolbox.app.features.preferences.groups.PreferenceSettingsThemeContent
-import com.michaelflisar.toolbox.info
+import com.michaelflisar.toolbox.verbose
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -86,7 +86,7 @@ fun DebugDrawer(
     RegisterBackHandler(
         canHandle = { drawerState.drawerState.isOpen },
         handle = {
-            L.info(ToolboxLogging.Tag.Navigation) { "BackHandlerRegistry - DebugDrawer handles back press" }
+            L.verbose(ToolboxLogging.Tag.Navigation) { "BackHandlerRegistry - DebugDrawer handles back press" }
             scope.launch { drawerState.drawerState.close() }
         }
     )

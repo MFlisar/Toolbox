@@ -28,7 +28,7 @@ import com.michaelflisar.toolbox.app.features.toolbar.PageToolbar
 import com.michaelflisar.toolbox.core.resources.Res
 import com.michaelflisar.toolbox.core.resources.menu_settings
 import com.michaelflisar.toolbox.extensions.toIconComposable
-import com.michaelflisar.toolbox.info
+import com.michaelflisar.toolbox.verbose
 import org.jetbrains.compose.resources.stringResource
 import kotlin.jvm.Transient
 
@@ -94,7 +94,7 @@ private fun Page(
         RegisterBackHandler(
             canHandle = { (preferenceState.value?.currentLevel ?: 0) > 0 },
             handle = {
-                L.info(ToolboxLogging.Tag.Navigation) { "BackHandlerRegistry - PreferenceState handles back press" }
+                L.verbose(ToolboxLogging.Tag.Navigation) { "BackHandlerRegistry - PreferenceState handles back press" }
                 preferenceState.value?.popLast()
             },
             visibleInToolbar = true

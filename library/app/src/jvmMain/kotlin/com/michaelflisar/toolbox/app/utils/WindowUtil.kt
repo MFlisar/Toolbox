@@ -2,7 +2,7 @@ package com.michaelflisar.toolbox.app.utils
 
 import com.michaelflisar.lumberjack.core.L
 import com.michaelflisar.toolbox.ToolboxLogging
-import com.michaelflisar.toolbox.info
+import com.michaelflisar.toolbox.verbose
 import java.awt.GraphicsEnvironment
 import java.awt.Window
 
@@ -15,11 +15,11 @@ object WindowUtil {
             val screenBounds = config.bounds
             if (partlyOnly) {
                 val intersects = windowBounds.intersects(screenBounds)
-                L.info(ToolboxLogging.Tag.Window) { "intersects = $intersects (screenBounds = $screenBounds | windowBounds = $windowBounds)" }
+                L.verbose(ToolboxLogging.Tag.Window) { "intersects = $intersects (screenBounds = $screenBounds | windowBounds = $windowBounds)" }
                 return intersects
             } else {
                 val contains = screenBounds.contains(windowBounds)
-                L.info(ToolboxLogging.Tag.Window) { "contains = $contains (screenBounds = $screenBounds | windowBounds = $windowBounds)" }
+                L.verbose(ToolboxLogging.Tag.Window) { "contains = $contains (screenBounds = $screenBounds | windowBounds = $windowBounds)" }
                 return contains
             }
         }

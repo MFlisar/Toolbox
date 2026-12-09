@@ -10,7 +10,7 @@ import androidx.compose.ui.backhandler.BackHandler
 import cafe.adriel.voyager.navigator.Navigator
 import com.michaelflisar.lumberjack.core.L
 import com.michaelflisar.toolbox.ToolboxLogging
-import com.michaelflisar.toolbox.info
+import com.michaelflisar.toolbox.verbose
 
 val LocalBackHandlerRegistry =
     staticCompositionLocalOf<BackHandlerRegistry> { error("No BackHandlerRegistry provided") }
@@ -100,12 +100,11 @@ fun NavigatorBackHandler(
     val backHandlerRegistry = LocalBackHandlerRegistry.current
     BackHandler(enabled = backHandlerRegistry.wouldConsumeBackPress() || navigator.canPop) {
         if (backHandlerRegistry.handleBackPress()) {
-            L.info(ToolboxLogging.Tag.Navigation) { "AppNavigator::BackHandler handled by BackHandlerRegistry" }
+            L.verbose(ToolboxLogging.Tag.Navigation) { "AppNavigator::BackHandler handled by BackHandlerRegistry" }
             return@BackHandler
         }
-        L.info(ToolboxLogging.Tag.Navigation) { "AppNavigator::BackHandler forwarded to navigator.pop()" }
+        L.verbose(ToolboxLogging.Tag.Navigation) { "AppNavigator::BackHandler forwarded to navigator.pop()" }
         navigator.pop()
     }
 }
-
 

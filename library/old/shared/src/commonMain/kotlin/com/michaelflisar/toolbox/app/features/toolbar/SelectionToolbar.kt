@@ -39,7 +39,7 @@ import com.michaelflisar.toolbox.components.MyIconButton
 import com.michaelflisar.toolbox.components.MyTopAppBar
 import com.michaelflisar.toolbox.components.MyTopAppBarDefaults
 import com.michaelflisar.toolbox.feature.selection.SelectionState
-import com.michaelflisar.toolbox.info
+import com.michaelflisar.toolbox.verbose
 import com.michaelflisar.toolbox.theme.padding
 
 object SelectionToolbarDefaults {
@@ -164,7 +164,7 @@ fun SelectionToolbar(
             handle
         },
         handle = {
-            L.info(ToolboxLogging.Tag.Navigation) { "BackHandlerRegistry - SelectionToolbarState handles back press" }
+            L.verbose(ToolboxLogging.Tag.Navigation) { "BackHandlerRegistry - SelectionToolbarState handles back press" }
             selection.clearAndClose()
         }
     )

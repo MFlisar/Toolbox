@@ -17,7 +17,7 @@ import com.michaelflisar.kotpreferences.core.value
 import com.michaelflisar.lumberjack.core.L
 import com.michaelflisar.toolbox.ToolboxLogging
 import com.michaelflisar.toolbox.app.features.preferences.DesktopPrefs
-import com.michaelflisar.toolbox.info
+import com.michaelflisar.toolbox.verbose
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
@@ -114,13 +114,13 @@ fun rememberDesktopWindowState(
             .distinctUntilChanged()
             .debounce(500.milliseconds)
             .collect {
-                //L.info(ToolboxLogging.Tag.Window) { "Saving window state: $it" }
+                //L.verbose(ToolboxLogging.Tag.Window) { "Saving window state: $it" }
                 withContext(Dispatchers.IO) {
                     try {
                         prefs.windowState.update(it)
                     } catch (e: AccessDeniedException) {
                         // DataStore may deny access while another process is using it.
-                        L.info(ToolboxLogging.Tag.Window, t = e)
+                        L.verbose(ToolboxLogging.Tag.Window, t = e)
                     }
                 }
             }
