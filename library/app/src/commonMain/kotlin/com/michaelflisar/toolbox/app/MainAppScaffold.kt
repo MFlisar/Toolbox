@@ -635,18 +635,25 @@ fun MainAppScaffold(
 
         val scrollBehavior = (toolbarConfig as? ToolbarConfig.Standard)?.scrollBehavior
 
-        val lastShownVersionForChangelog = AppSetup.get().prefs.lastShownVersionForChangelog.asMutableStateNotNull()
-        val changelogState = AppSetup.get().changelogSetup?.let {
-            rememberChangelogState(
-                setup = it,
-                lastShownVersion = lastShownVersionForChangelog.value.toInt().takeIf { it != -1 },
-                saveLastShownVersion = { lastShownVersionForChangelog.value = it.toLong() },
-            )
+        val appSetup = AppSetup.get()
+        val updateInProgress by appSetup.inAppUpdateInProgress
+        val lastShownVersionForChangelog =
+            appSetup.prefs.lastShownVersionForChangelog.asMutableStateNotNull()
+        val changelogState = if (updateInProgress) {
+            null
+        } else {
+            appSetup.changelogSetup?.let {
+                rememberChangelogState(
+                    setup = it,
+                    lastShownVersion = lastShownVersionForChangelog.value.toInt().takeIf { it != -1 },
+                    saveLastShownVersion = { lastShownVersionForChangelog.value = it.toLong() },
+                )
+            }
         }
 
         val dialogSettings = rememberDialogState()
         val dialogProVersion = rememberDialogState()
-        val appActions = remember {
+        val appActions = remember(changelogState) {
             AppActions(
                 scope = scope,
                 showChangelog = { changelogState?.show() },

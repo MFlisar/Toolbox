@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,6 +39,8 @@ class AppSetup(
     val isDebugBuild: Boolean
 
 ) {
+    internal val inAppUpdateInProgress = mutableStateOf(false)
+
     companion object {
         private var instance: AppSetup? = null
 
