@@ -18,8 +18,9 @@ import com.michaelflisar.toolbox.core.resources.dlg_pro_version_info_already_bou
 import com.michaelflisar.toolbox.core.resources.settings_pro_version_title
 import org.jetbrains.compose.resources.stringResource
 
+/** Shows the confirmation dialog for an already-owned Pro version. */
 @Composable
-internal fun ProVersionAlreadyBoughtDialog(
+fun ProVersionAlreadyBoughtDialog(
     dialogState: VisibilityDialogState,
 ) {
     StyledDialog(

@@ -62,7 +62,7 @@ pluginManagement {
 
 plugins {
     // version catalogue does not work here!
-    id("io.github.mflisar.kmpdevtools.plugins-settings-gradle") version "9.5.0"
+    id("io.github.mflisar.kmpdevtools.settings-plugin") version "10.0.4"
 }
 
 // --------------

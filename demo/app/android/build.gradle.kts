@@ -64,6 +64,17 @@ dependencies {
 
     // Library
     implementation(project(":demo:shared"))
+    implementation("io.github.hyochan:kmp-iap:${deps.versions.openiap.get()}") {
+        attributes {
+            attribute(
+                Attribute.of(
+                    "com.android.build.api.attributes.ProductFlavor:platform",
+                    String::class.java
+                ),
+                "play"
+            )
+        }
+    }
 }
 
 // ------------------------

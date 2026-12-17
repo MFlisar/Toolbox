@@ -10,6 +10,7 @@ object ToolboxLogging {
         Service,
         Navigation,
         AppUpdate,
+        Changelog,
         UpdateManager,
         Window,
         Coil

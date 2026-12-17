@@ -115,6 +115,10 @@ kotlin {
 
         }
 
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
+
 /*
         androidMain.dependencies {
             // we must select an implementation on android only (amazon, google play, ...)

@@ -69,6 +69,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -130,6 +131,10 @@ import com.michaelflisar.composestyled.ui.layout.rememberStyledSheetState
 import com.michaelflisar.composestyled.ui.primitives.StyledText
 import com.michaelflisar.composestyled.ui.specials.StyledTranslatableContent
 import com.michaelflisar.composestyled.ui.state.rememberDialogState
+import com.michaelflisar.lumberjack.core.L
+import com.michaelflisar.toolbox.ToolboxLogging
+import com.michaelflisar.toolbox.debug
+import com.michaelflisar.toolbox.error
 import com.michaelflisar.kotpreferences.compose.asMutableStateNotNull
 import com.michaelflisar.kotpreferences.compose.collectAsStateNotNull
 import com.michaelflisar.kotpreferences.compose.collectAsStateWithLifecycleNotNull
@@ -175,10 +180,22 @@ val LocalAppActions =
 /** Standard slot contents that callers can reuse inside their own scaffold-slot wrappers. */
 object MainAppScaffoldDefaults {
 
-    private sealed interface ToolbarContentState {
+    internal sealed interface ToolbarContentState {
         data object Standard : ToolbarContentState
         data class Custom(val config: ToolbarConfig.Custom) : ToolbarContentState
     }
+
+    internal fun toolbarContentState(toolbarConfig: ToolbarConfig): ToolbarContentState =
+        when (toolbarConfig) {
+            is ToolbarConfig.Custom -> ToolbarContentState.Custom(toolbarConfig)
+            is ToolbarConfig.Standard -> ToolbarContentState.Standard
+        }
+
+    internal fun standardToolbarConfig(
+        currentConfig: ToolbarConfig?,
+        lastStandardConfig: ToolbarConfig.Standard?,
+    ): ToolbarConfig.Standard? =
+        (currentConfig as? ToolbarConfig.Standard) ?: lastStandardConfig
 
     @Composable
     fun TopAppBar(
@@ -196,10 +213,8 @@ object MainAppScaffoldDefaults {
                 lastStandardConfig = it
             }
         }
-        val targetState = when (toolbarConfig) {
-            is ToolbarConfig.Custom -> ToolbarContentState.Custom(toolbarConfig)
-            is ToolbarConfig.Standard -> ToolbarContentState.Standard
-        }
+        val currentStandardConfig = rememberUpdatedState(toolbarConfig as? ToolbarConfig.Standard)
+        val targetState = toolbarContentState(toolbarConfig)
         AnimatedContent(
             targetState = targetState,
             transitionSpec = {
@@ -215,8 +230,10 @@ object MainAppScaffoldDefaults {
         ) { currentConfig ->
             when (currentConfig) {
                 ToolbarContentState.Standard -> {
-                    val standardConfig =
-                        (toolbarConfig as? ToolbarConfig.Standard) ?: lastStandardConfig
+                    val standardConfig = standardToolbarConfig(
+                        currentConfig = currentStandardConfig.value,
+                        lastStandardConfig = lastStandardConfig,
+                    )
                     if (standardConfig != null) {
                         StandardTopAppBar(
                             toolbarConfig = standardConfig,
@@ -639,15 +656,114 @@ fun MainAppScaffold(
         val updateInProgress by appSetup.inAppUpdateInProgress
         val lastShownVersionForChangelog =
             appSetup.prefs.lastShownVersionForChangelog.asMutableStateNotNull()
-        val changelogState = if (updateInProgress) {
-            null
-        } else {
-            appSetup.changelogSetup?.let {
-                rememberChangelogState(
-                    setup = it,
-                    lastShownVersion = lastShownVersionForChangelog.value.toInt().takeIf { it != -1 },
-                    saveLastShownVersion = { lastShownVersionForChangelog.value = it.toLong() },
-                )
+        var activityResumed by remember(lifecycleOwner) {
+            mutableStateOf(
+                lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            )
+        }
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, _ ->
+                activityResumed =
+                    lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
+
+        val changelogSetup = appSetup.changelogSetup
+        val changelogState = changelogSetup?.let { rememberChangelogState() }
+        LaunchedEffect(
+            changelogSetup,
+            appSetup.appData.versionCode,
+            lastShownVersionForChangelog.value,
+            updateInProgress,
+            activityResumed,
+        ) {
+            if (changelogSetup == null) {
+                L.debug(ToolboxLogging.Tag.Changelog) {
+                    "Automatic changelog check skipped: no changelog is configured"
+                }
+                return@LaunchedEffect
+            }
+
+            val currentVersionCode = appSetup.appData.versionCode
+            val lastShownVersionCode =
+                lastShownVersionForChangelog.value.toInt().takeIf { it != -1 }
+            val latestChangelogReleaseCode = changelogSetup.appVersion.code
+            val hasCurrentRelease = currentVersionCode in changelogSetup.releaseCodes
+
+            L.debug(ToolboxLogging.Tag.Changelog) {
+                "Automatic changelog check: appVersionCode=$currentVersionCode, " +
+                    "latestChangelogReleaseCode=$latestChangelogReleaseCode, " +
+                    "hasCurrentRelease=$hasCurrentRelease, " +
+                    "lastShownVersionCode=$lastShownVersionCode, " +
+                    "updateInProgress=$updateInProgress, activityResumed=$activityResumed"
+            }
+
+            if (updateInProgress || !activityResumed) {
+                L.debug(ToolboxLogging.Tag.Changelog) {
+                    "Automatic changelog check deferred until app update is finished and activity is resumed"
+                }
+                return@LaunchedEffect
+            }
+
+            when {
+                lastShownVersionCode == null -> {
+                    L.debug(ToolboxLogging.Tag.Changelog) {
+                        "First run: storing app version $currentVersionCode without showing changelog"
+                    }
+                    lastShownVersionForChangelog.value = currentVersionCode.toLong()
+                }
+
+                currentVersionCode > lastShownVersionCode -> {
+                    val minimumReleaseCode = lastShownVersionCode + 1
+                    val matchingReleaseCodes = changelogSetup.releaseCodes
+                        .filter { it in minimumReleaseCode..currentVersionCode }
+                        .sorted()
+                    if (matchingReleaseCodes.isEmpty()) {
+                        L.error(ToolboxLogging.Tag.Changelog) {
+                            "Cannot show changelog for app version $currentVersionCode: " +
+                                "no configured release exists between $minimumReleaseCode and $currentVersionCode " +
+                                "(latestConfiguredReleaseCode=$latestChangelogReleaseCode)"
+                        }
+                    } else {
+                        L.debug(ToolboxLogging.Tag.Changelog) {
+                            "Showing changelog for app version $currentVersionCode " +
+                                "from release code $minimumReleaseCode; matchingReleaseCodes=$matchingReleaseCodes"
+                        }
+                        changelogState?.show(minimumReleaseCode)
+                        withFrameNanos { }
+                        if (
+                            !appSetup.inAppUpdateInProgress.value &&
+                            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                        ) {
+                            L.debug(ToolboxLogging.Tag.Changelog) {
+                                "Changelog reached a resumed frame; saving last shown version $currentVersionCode"
+                            }
+                            lastShownVersionForChangelog.value = currentVersionCode.toLong()
+                        } else {
+                            L.debug(ToolboxLogging.Tag.Changelog) {
+                                "Changelog was not persisted because the activity left the foreground or an update started"
+                            }
+                        }
+                    }
+                }
+
+                else -> {
+                    L.debug(ToolboxLogging.Tag.Changelog) {
+                        "Changelog not needed: app version $currentVersionCode is not newer than " +
+                            "last shown version $lastShownVersionCode"
+                    }
+                }
+            }
+        }
+
+        LaunchedEffect(changelogState?.visible, changelogState?.minimumVisibleReleaseVersion) {
+            if (changelogState != null) {
+                L.debug(ToolboxLogging.Tag.Changelog) {
+                    "Changelog state: visible=${changelogState.visible}, " +
+                        "minimumReleaseVersion=${changelogState.minimumVisibleReleaseVersion}"
+                }
             }
         }
 

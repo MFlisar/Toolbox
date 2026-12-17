@@ -146,6 +146,10 @@ kotlin {
 
         }
 
+        commonTest.dependencies {
+            implementation(libs.jetbrains.kotlin.test)
+        }
+
         featureFileSupportMain.dependencies {
 
             // Lumberjack

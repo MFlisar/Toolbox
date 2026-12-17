@@ -4,14 +4,24 @@ import com.michaelflisar.lumberjack.core.L
 import com.michaelflisar.toolbox.features.proversion.ProState
 import com.michaelflisar.toolbox.proversion.Product
 import io.github.hyochan.kmpiap.KmpIAP
+import io.github.hyochan.kmpiap.ProductRequest
 import io.github.hyochan.kmpiap.Purchase
-import io.github.hyochan.kmpiap.fetchProducts
 import io.github.hyochan.kmpiap.getCurrentPlatform
 import io.github.hyochan.kmpiap.kmpIapInstance
+import io.github.hyochan.kmpiap.openiap.AndroidSubscriptionOfferInput
+import io.github.hyochan.kmpiap.openiap.DiscountOfferInputIOS
+import io.github.hyochan.kmpiap.openiap.DiscountOfferType
 import io.github.hyochan.kmpiap.openiap.DeepLinkOptions
 import io.github.hyochan.kmpiap.openiap.ErrorCode
+import io.github.hyochan.kmpiap.openiap.FetchProductsResultAll
+import io.github.hyochan.kmpiap.openiap.FetchProductsResultProducts
+import io.github.hyochan.kmpiap.openiap.FetchProductsResultSubscriptions
 import io.github.hyochan.kmpiap.openiap.IapPlatform
+import io.github.hyochan.kmpiap.openiap.ProductCommon
+import io.github.hyochan.kmpiap.openiap.ProductOrSubscription
+import io.github.hyochan.kmpiap.openiap.ProductType
 import io.github.hyochan.kmpiap.openiap.PurchaseError
+import io.github.hyochan.kmpiap.openiap.SubscriptionOffer
 import io.github.hyochan.kmpiap.requestPurchase
 import io.github.hyochan.kmpiap.toPurchaseInput
 import kotlinx.coroutines.CancellationException
@@ -21,7 +31,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import io.github.hyochan.kmpiap.Product as IAPProduct
 
 internal class OpenIAPManager(
     private val appScope: CoroutineScope,
@@ -91,16 +100,35 @@ internal class OpenIAPManager(
      */
     suspend fun purchaseProduct(
         product: FullProduct,
+        offer: SubscriptionOffer? = null,
     ) {
         purchaseErrorState.value = false
         try {
             kmpIAP.requestPurchase {
+                type = when (product.type) {
+                    Product.Type.InApp -> ProductType.InApp
+                    Product.Type.Subscription -> ProductType.Subs
+                }
                 apple {
                     sku = product.id
                     quantity = product.iosAmount
+                    if (offer?.type == DiscountOfferType.Promotional) {
+                        withOffer = offer.toIosDiscountOfferInput()
+                    }
                 }
                 google {
                     skus = listOf(product.id)
+                    if (offer != null && product.type == Product.Type.Subscription) {
+                        val offerToken = requireNotNull(offer.offerTokenAndroid) {
+                            "Selected subscription offer is missing its Android offer token"
+                        }
+                        subscriptionOffers = listOf(
+                            AndroidSubscriptionOfferInput(
+                                offerToken = offerToken,
+                                sku = product.id
+                            )
+                        )
+                    }
                 }
             }
         } catch (e: CancellationException) {
@@ -112,6 +140,23 @@ internal class OpenIAPManager(
             purchaseErrorState.value = true
         }
     }
+
+    private fun SubscriptionOffer.toIosDiscountOfferInput(): DiscountOfferInputIOS =
+        DiscountOfferInputIOS(
+            identifier = id,
+            keyIdentifier = requireNotNull(keyIdentifierIOS) {
+                "Selected iOS promotional offer is missing its key identifier"
+            },
+            nonce = requireNotNull(nonceIOS) {
+                "Selected iOS promotional offer is missing its nonce"
+            },
+            signature = requireNotNull(signatureIOS) {
+                "Selected iOS promotional offer is missing its signature"
+            },
+            timestamp = requireNotNull(timestampIOS) {
+                "Selected iOS promotional offer is missing its timestamp"
+            }
+        )
 
     /*
     * prüft, ob eines der Produkte gekauft wurde
@@ -243,14 +288,26 @@ internal class OpenIAPManager(
         }
     }
 
-    private suspend fun loadSingleProductTypes(productType: Product.Type): List<IAPProduct> {
+    private suspend fun loadSingleProductTypes(productType: Product.Type): List<ProductCommon> {
         val filtered = products.filter { it.type == productType }
-        val loaded = if (filtered.isNotEmpty()) {
-            kmpIAP.fetchProducts {
-                skus = filtered.map { it.id }
-                type = productType.productQueryType
+        if (filtered.isEmpty()) return emptyList()
+
+        return when (
+            val result = kmpIAP.fetchProducts(
+                ProductRequest(
+                    skus = filtered.map { it.id },
+                    type = productType.productQueryType
+                )
+            )
+        ) {
+            is FetchProductsResultProducts -> result.value.orEmpty()
+            is FetchProductsResultSubscriptions -> result.value.orEmpty()
+            is FetchProductsResultAll -> result.value.orEmpty().map { item ->
+                when (item) {
+                    is ProductOrSubscription.ProductItem -> item.value
+                    is ProductOrSubscription.ProductSubscriptionItem -> item.value
+                }
             }
-        } else emptyList()
-        return loaded
+        }
     }
 }

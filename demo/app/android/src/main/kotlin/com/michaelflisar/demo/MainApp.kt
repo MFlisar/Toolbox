@@ -32,6 +32,7 @@ import com.michaelflisar.toolbox.demo.R
 import com.michaelflisar.toolbox.features.proversion.ProState
 import com.michaelflisar.toolbox.proversion.OpenIAPProVersionManager
 import com.michaelflisar.toolbox.proversion.Product
+import com.michaelflisar.demo.proversion.DemoProVersionManager
 
 class MainApp : AndroidApplication() {
 
@@ -72,8 +73,10 @@ class MainApp : AndroidApplication() {
         AdsManager.init(AdManager.DEFAULT_IMPL)
 
         // 6) Pro Version
-        ProVersionManager.init(
-            manager = OpenIAPProVersionManager(
+        val proVersionManager = if (BuildConfig.DEBUG) {
+            DemoProVersionManager()
+        } else {
+            OpenIAPProVersionManager(
                 appScope = AppScope,
                 products = Product.ANDROID_TEST_PRODUCTS.take(1)
                 //listOf(Product("pro_version"))
@@ -83,7 +86,10 @@ class MainApp : AndroidApplication() {
                 infoTextResource = Res.string.dlg_pro_version_info,
                 initialState = ProState.Unknown,
                 log = true
-            ),
+            )
+        }
+        ProVersionManager.init(
+            manager = proVersionManager,
             menuItem = { ProVersionAppDefaults.menuItem(this) }
         )
 

@@ -9,8 +9,8 @@ import com.michaelflisar.toolbox.core.resources.Res
 import com.michaelflisar.toolbox.core.resources.dlg_pro_version_info
 import com.michaelflisar.toolbox.features.proversion.BaseAppProVersionManager
 import com.michaelflisar.toolbox.features.proversion.ProState
+import com.michaelflisar.toolbox.proversion.classes.FullProduct
 import com.michaelflisar.toolbox.proversion.classes.OpenIAPManager
-import com.michaelflisar.toolbox.proversion.dialogs.ProVersionAlreadyBoughtDialog
 import com.michaelflisar.toolbox.proversion.dialogs.ProVersionPaywallDialog
 import io.github.hyochan.kmpiap.Purchase
 import io.github.hyochan.kmpiap.kmpIapInstance
@@ -22,8 +22,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Clock
 import org.jetbrains.compose.resources.StringResource
 
+/**
+ * @param isPromotionPurchaseAllowed App-specific eligibility for promotion products. Returning
+ * false hides the promotion and makes its code unrecognized; already-owned products remain visible.
+ */
 class OpenIAPProVersionManager(
     private val appScope: CoroutineScope,
     private val products: List<Product>,
@@ -32,6 +37,7 @@ class OpenIAPProVersionManager(
     private val infoTextResource: StringResource = Res.string.dlg_pro_version_info,
     initialState: ProState = ProState.Unknown,
     private val log: Boolean = false,
+    private val isPromotionPurchaseAllowed: (Product) -> Boolean = { true },
 ) : BaseAppProVersionManager {
 
     private val _proState = MutableStateFlow(initialState)
@@ -42,6 +48,22 @@ class OpenIAPProVersionManager(
     }
 
     init {
+        require(products.map { it.id }.distinct().size == products.size) {
+            "Product IDs must be unique"
+        }
+        val productsById = products.associateBy { it.id }
+        products.forEach { product ->
+            val replacedProductId = product.promotion?.replacesProductId ?: return@forEach
+            val replacedProduct = requireNotNull(productsById[replacedProductId]) {
+                "Promotion product ${product.id} replaces unknown product $replacedProductId"
+            }
+            require(replacedProduct.promotion == null) {
+                "Promotion product ${product.id} cannot replace another promotion product"
+            }
+            require(replacedProduct.type == product.type) {
+                "Promotion product ${product.id} must have the same type as $replacedProductId"
+            }
+        }
         if (isDebug) {
             appScope.launch {
                 forceIsProInDebug.flow.collect {
@@ -82,32 +104,42 @@ class OpenIAPProVersionManager(
     override fun PaywallScreen(
         dialogState: VisibilityDialogState,
     ) {
-        val proState = proState.collectAsState()
-        if (proState.value == ProState.Yes) {
-            ProVersionAlreadyBoughtDialog(dialogState)
-        } else {
-            ProVersionPaywallDialog(
-                dialogState = dialogState,
-                data = iapManager.data.value,
-                purchaseError = iapManager.purchaseError.collectAsState().value,
-                infoTextResource = infoTextResource,
-                onPurchaseProduct = { product ->
+        val data = iapManager.data.collectAsState().value
+        ProVersionPaywallDialog(
+            dialogState = dialogState,
+            data = data,
+            purchaseError = iapManager.purchaseError.collectAsState().value,
+            infoTextResource = infoTextResource,
+            catalog = products,
+            isPurchaseAllowed = ::isPurchaseAllowed,
+            onPurchaseProduct = { product, offer ->
+                if (isPurchaseAllowed(product)) {
                     appScope.launch {
-                        iapManager.purchaseProduct(product)
+                        iapManager.purchaseProduct(product, offer)
                     }
-                },
-                onRestorePurchases = {
-                    appScope.launch {
-                        iapManager.restorePurchases()
-                    }
-                },
-                onRetry = {
-                    appScope.launch {
-                        iapManager.refreshData()
-                        checkProVersion()
-                    }
+                    true
+                } else {
+                    false
                 }
-            )
-        }
+            },
+            onRestorePurchases = {
+                appScope.launch {
+                    iapManager.restorePurchases()
+                }
+            },
+            onRetry = {
+                appScope.launch {
+                    iapManager.refreshData()
+                    checkProVersion()
+                }
+            }
+        )
     }
+
+    private fun isPurchaseAllowed(product: FullProduct): Boolean =
+        isPromotionEligibleForPurchase(
+            product = product.product,
+            now = Clock.System.now(),
+            validator = isPromotionPurchaseAllowed,
+        )
 }

@@ -32,6 +32,9 @@ internal object AndroidInAppUpdate {
 
         val setup = AppSetup.get()
         setup.inAppUpdateInProgress.value = true
+        L.debug(ToolboxLogging.Tag.AppUpdate) {
+            "Initializing in-app update: behavior=$behavior, appVersionCode=${setup.appData.versionCode}"
+        }
 
         val updateType = when (behavior) {
             InAppUpdate.Disabled -> return
@@ -48,11 +51,18 @@ internal object AndroidInAppUpdate {
             if (!isResumed) return
 
             completingUpdate = true
+            L.debug(ToolboxLogging.Tag.AppUpdate) {
+                "Completing downloaded flexible update while activity is resumed"
+            }
             manager.completeUpdate().addOnFailureListener { error ->
                 completingUpdate = false
                 setup.inAppUpdateInProgress.value = false
                 L.error(ToolboxLogging.Tag.AppUpdate, t = error) {
                     "Failed to complete the downloaded in-app update"
+                }
+            }.addOnSuccessListener {
+                L.debug(ToolboxLogging.Tag.AppUpdate) {
+                    "Downloaded flexible update completed"
                 }
             }
         }
@@ -61,6 +71,9 @@ internal object AndroidInAppUpdate {
         launcher = activity.registerForActivityResult(
             ActivityResultContracts.StartIntentSenderForResult()
         ) { result ->
+            L.debug(ToolboxLogging.Tag.AppUpdate) {
+                "In-app update activity result: resultCode=${result.resultCode}"
+            }
             if (result.resultCode != Activity.RESULT_OK) {
                 if (behavior == InAppUpdate.Force) {
                     L.error(ToolboxLogging.Tag.AppUpdate) {
@@ -88,6 +101,9 @@ internal object AndroidInAppUpdate {
 
         val installStateListener = if (behavior == InAppUpdate.Dialog) {
             InstallStateUpdatedListener { state ->
+                L.debug(ToolboxLogging.Tag.AppUpdate) {
+                    "In-app update install status changed: ${state.installStatus()}"
+                }
                 when (state.installStatus()) {
                     InstallStatus.DOWNLOADED -> {
                         updateDownloaded = true
@@ -138,6 +154,11 @@ internal object AndroidInAppUpdate {
     ) {
         manager.appUpdateInfo
             .addOnSuccessListener { info ->
+                L.debug(ToolboxLogging.Tag.AppUpdate) {
+                    "Play update status: availability=${info.updateAvailability()}, " +
+                        "installStatus=${info.installStatus()}, " +
+                        "updateTypeAllowed=${info.isUpdateTypeAllowed(updateType)}"
+                }
                 if (behavior == InAppUpdate.Dialog) {
                     when (info.installStatus()) {
                         InstallStatus.DOWNLOADED -> {
