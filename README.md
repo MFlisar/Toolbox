@@ -46,9 +46,9 @@
 
 | Dependency | Version |
 |---|---|
-| Kotlin | `2.4.21` |
-| Jetbrains Compose | `1.12.2` |
-| Jetbrains Compose Material3 | `1.9.0` |
+| Kotlin | `2.5.0` |
+| Jetbrains Compose | `1.13.0` |
+| Jetbrains Compose Material3 | `1.13.0` |
 
 > :warning: Following experimental annotations are used:
 > - **OptIn**
