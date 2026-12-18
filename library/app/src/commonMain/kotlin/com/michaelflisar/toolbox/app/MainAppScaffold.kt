@@ -178,24 +178,26 @@ val LocalAppActions =
     }
 
 /** Standard slot contents that callers can reuse inside their own scaffold-slot wrappers. */
+private data object StandardToolbarContentKey
+
 object MainAppScaffoldDefaults {
 
     internal sealed interface ToolbarContentState {
-        data object Standard : ToolbarContentState
+        data class Standard(val config: ToolbarConfig.Standard) : ToolbarContentState
         data class Custom(val config: ToolbarConfig.Custom) : ToolbarContentState
     }
 
     internal fun toolbarContentState(toolbarConfig: ToolbarConfig): ToolbarContentState =
         when (toolbarConfig) {
             is ToolbarConfig.Custom -> ToolbarContentState.Custom(toolbarConfig)
-            is ToolbarConfig.Standard -> ToolbarContentState.Standard
+            is ToolbarConfig.Standard -> ToolbarContentState.Standard(toolbarConfig)
         }
 
-    internal fun standardToolbarConfig(
-        currentConfig: ToolbarConfig?,
-        lastStandardConfig: ToolbarConfig.Standard?,
-    ): ToolbarConfig.Standard? =
-        (currentConfig as? ToolbarConfig.Standard) ?: lastStandardConfig
+    internal fun toolbarContentKey(contentState: ToolbarContentState): Any =
+        when (contentState) {
+            is ToolbarContentState.Standard -> StandardToolbarContentKey
+            is ToolbarContentState.Custom -> contentState
+        }
 
     @Composable
     fun TopAppBar(
@@ -205,21 +207,13 @@ object MainAppScaffoldDefaults {
     ) {
         if (toolbarConfig == null) return
 
-        var lastStandardConfig by remember {
-            mutableStateOf(toolbarConfig as? ToolbarConfig.Standard)
-        }
-        SideEffect {
-            (toolbarConfig as? ToolbarConfig.Standard)?.let {
-                lastStandardConfig = it
-            }
-        }
-        val currentStandardConfig = rememberUpdatedState(toolbarConfig as? ToolbarConfig.Standard)
         val targetState = toolbarContentState(toolbarConfig)
         AnimatedContent(
             targetState = targetState,
+            contentKey = ::toolbarContentKey,
             transitionSpec = {
-                if (initialState == ToolbarContentState.Standard &&
-                    targetState == ToolbarContentState.Standard
+                if (initialState is ToolbarContentState.Standard &&
+                    targetState is ToolbarContentState.Standard
                 ) {
                     EnterTransition.None togetherWith ExitTransition.None
                 } else {
@@ -229,19 +223,11 @@ object MainAppScaffoldDefaults {
             label = "toolbarContent",
         ) { currentConfig ->
             when (currentConfig) {
-                ToolbarContentState.Standard -> {
-                    val standardConfig = standardToolbarConfig(
-                        currentConfig = currentStandardConfig.value,
-                        lastStandardConfig = lastStandardConfig,
-                    )
-                    if (standardConfig != null) {
-                        StandardTopAppBar(
-                            toolbarConfig = standardConfig,
-                            topAppBarColor = topAppBarColor,
-                            topAppBarContentColor = topAppBarContentColor,
-                        )
-                    }
-                }
+                is ToolbarContentState.Standard -> StandardTopAppBar(
+                    toolbarConfig = currentConfig.config,
+                    topAppBarColor = topAppBarColor,
+                    topAppBarContentColor = topAppBarContentColor,
+                )
 
                 is ToolbarContentState.Custom -> currentConfig.config.content()
             }

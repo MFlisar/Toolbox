@@ -3,12 +3,13 @@ package com.michaelflisar.toolbox.app
 import com.michaelflisar.toolbox.app.features.navigation.ToolbarConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
 
 class MainAppScaffoldDefaultsTest {
 
     @Test
-    fun standardToolbarSubtitleChangeUsesLatestConfigWithoutChangingContentState() {
+    fun standardToolbarSubtitleChangeUpdatesConfigWithoutChangingContentKey() {
         val previousConfig = ToolbarConfig.Standard(
             title = "Routines",
             subtitle = "0",
@@ -17,17 +18,17 @@ class MainAppScaffoldDefaultsTest {
             title = "Routines",
             subtitle = "2",
         )
+        val previousState = MainAppScaffoldDefaults.toolbarContentState(previousConfig)
+        val latestState = MainAppScaffoldDefaults.toolbarContentState(latestConfig)
 
+        assertNotEquals(previousState, latestState)
         assertEquals(
-            MainAppScaffoldDefaults.toolbarContentState(previousConfig),
-            MainAppScaffoldDefaults.toolbarContentState(latestConfig),
+            MainAppScaffoldDefaults.toolbarContentKey(previousState),
+            MainAppScaffoldDefaults.toolbarContentKey(latestState),
         )
         assertSame(
             latestConfig,
-            MainAppScaffoldDefaults.standardToolbarConfig(
-                currentConfig = latestConfig,
-                lastStandardConfig = previousConfig,
-            ),
+            (latestState as MainAppScaffoldDefaults.ToolbarContentState.Standard).config,
         )
     }
 }
