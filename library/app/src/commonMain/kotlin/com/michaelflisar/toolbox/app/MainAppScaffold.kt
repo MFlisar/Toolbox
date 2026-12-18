@@ -570,18 +570,34 @@ fun MainAppScaffold(
         val toolbarScreenViewModelStoreOwner =
             navScreenViewModelStoreOwnersState.value.lastOrNull { it.screen == activeScreen }
                 ?: navScreenViewModelStoreOwnersState.value.lastOrNull()
-        var toolbarConfig: ToolbarConfig? = null
-        var selectionContent: (@Composable () -> Unit)? = null
+        val toolbarConfigState = remember {
+            mutableStateOf<ToolbarConfig?>(null)
+        }
+        val selectionContentState =
+            remember(toolbarScreenViewModelStoreOwner?.owner) {
+                mutableStateOf<(@Composable () -> Unit)?>(null)
+            }
         if (toolbarScreenViewModelStoreOwner != null) {
             CompositionLocalProvider(
                 LocalViewModelStoreOwner provides toolbarScreenViewModelStoreOwner.owner,
             ) {
                 key(toolbarScreenViewModelStoreOwner.screen) {
-                    toolbarConfig = toolbarScreenViewModelStoreOwner.screen.Toolbar()
-                    selectionContent = toolbarScreenViewModelStoreOwner.screen.SelectionContent()
+                    val toolbarConfig = toolbarScreenViewModelStoreOwner.screen.Toolbar()
+                    val selectionContent =
+                        toolbarScreenViewModelStoreOwner.screen.SelectionContent()
+                    SideEffect {
+                        if (toolbarConfigState.value != toolbarConfig) {
+                            toolbarConfigState.value = toolbarConfig
+                        }
+                        if (selectionContentState.value != selectionContent) {
+                            selectionContentState.value = selectionContent
+                        }
+                    }
                 }
             }
         }
+        val toolbarConfig = toolbarConfigState.value
+        val selectionContent = selectionContentState.value
         val showToolbar =
             showTopAppBarWithoutToolbar || toolbarConfig != null || selectionContent != null
         val showNavigation = navigationItems.isNotEmpty()
